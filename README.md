@@ -1,7 +1,7 @@
 # AA-ContactMerger
 
 <p align="center">
-  <img src="res/drawable/icon.png" alt="AA-ContactMerger icon" width="128" />
+  <img src="app/src/main/res/drawable/icon.png" alt="AA-ContactMerger icon" width="128" />
 </p>
 
 <p align="center">
@@ -60,9 +60,9 @@ Create a local `local.properties` file that points to your Android SDK, then run
 ./gradlew assembleDebug
 ```
 
-The generated APK is available under `build/outputs/apk/debug/`.
+The generated APK is available under `app/build/outputs/apk/debug/`.
 
-Run the unit tests (JUnit and Robolectric, under `test/`) with:
+Run the unit tests (JUnit and Robolectric, under `app/src/test/java/`) with:
 
 ```bash
 ./gradlew testDebugUnitTest
