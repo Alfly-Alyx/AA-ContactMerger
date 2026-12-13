@@ -16,6 +16,8 @@ import java.util.TreeSet;
  */
 public class Database {
 
+    private static final String TAG = "AA-ContactMerger/Database";
+
     private static class MyDatabaseHelper extends SQLiteOpenHelper {
         public MyDatabaseHelper(Context context) {
             super(context, "log", null, 1);
@@ -43,7 +45,7 @@ public class Database {
                 db.execSQL("CREATE INDEX actions_by_time ON actionlog ( timestamp DESC );");
                 db.execSQL("CREATE INDEX changes_by_action ON actionchanges ( actionLogId ASC );");
             } catch (Exception e) {
-                e.printStackTrace();
+                Log.e(TAG, "Cannot create log database", e);
                 throw e;
             }
         }

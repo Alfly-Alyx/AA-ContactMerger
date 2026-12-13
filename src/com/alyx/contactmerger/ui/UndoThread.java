@@ -29,7 +29,7 @@ public class UndoThread extends Thread {
         try {
             Thread.sleep(100);
         } catch (InterruptedException e) {
-            /* ignore, not relevant */
+            Thread.currentThread().interrupt();
         }
 
         Database.Change changes[] = Database.getChanges(context, actionid);
@@ -41,7 +41,7 @@ public class UndoThread extends Thread {
             try {
                 Thread.sleep(1);
             } catch (InterruptedException e) {
-                /* ignore, not relevant */
+                Thread.currentThread().interrupt();
             }
 
             final int current = mapper.getAggregationMode(change.rawContactId1, change.rawContactId2);
@@ -72,14 +72,14 @@ public class UndoThread extends Thread {
         try {
             Thread.sleep(100);
         } catch (InterruptedException e) {
-            /* ignore, not relevant */
+            Thread.currentThread().interrupt();
         }
 
         for (Database.Change change : run2) {
             try {
                 Thread.sleep(1);
             } catch (InterruptedException e) {
-                /* ignore, not relevant */
+                Thread.currentThread().interrupt();
             }
             Log.d(TAG, "set <" + change.rawContactId1 + "," + change.rawContactId2 + "> to " + change.oldValue);
             mapper.setAggregationMode(
