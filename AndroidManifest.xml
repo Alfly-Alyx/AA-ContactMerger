@@ -20,7 +20,6 @@
         android:largeHeap="true"
         android:theme="@style/AppTheme"
         android:forceDarkAllowed="false" >
-        <activity android:name="com.tundem.aboutlibraries.ui.LibsActivity" />
         <activity
             android:name=".AboutActivity"
             android:label="@string/about" />
