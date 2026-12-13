@@ -24,9 +24,10 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # SHA-256 fingerprint of the certificate that signed AA-ContactMerger 1.0.
+  # SHA-256 fingerprint of the Androlink signing certificate (CN=Android Debug), used from 1.1 on.
+  # The package name changed to aa.contactmerger in 1.1, so 1.0 installs are not updated in place.
   # Android refuses an update signed with another key, so the workflow refuses it too.
-  EXPECTED_CERT_SHA256: 5b2367dd864b375b616b6e02952e00ffe8b2d9b0d918eb8a8c931d5543e0370e
+  EXPECTED_CERT_SHA256: 12851ea0d45a88f3f995fab004bc7c5e3bd0dfcdf405e1837db396d83215cb9e
 
 jobs:
   release:
@@ -118,7 +119,7 @@ jobs:
           "$apksigner" verify --print-certs "$apk" | tee certs.txt
           actual=$(grep -m1 'certificate SHA-256 digest' certs.txt | awk '{print $NF}')
           if [ "$actual" != "$EXPECTED_CERT_SHA256" ]; then
-            echo "::error::L'APK est signé avec une autre clé ($actual) que la version 1.0 ($EXPECTED_CERT_SHA256). Android refuserait la mise à jour."
+            echo "::error::L'APK est signé avec une autre clé ($actual) que la clé attendue ($EXPECTED_CERT_SHA256). Android refuserait la mise à jour."
             exit 1
           fi
           out="AA-ContactMerger-$VERSION.apk"
