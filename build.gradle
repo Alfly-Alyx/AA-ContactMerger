@@ -37,6 +37,9 @@ dependencies {
     implementation 'org.apache.lucene:lucene-queries:4.7.1'
     implementation 'org.apache.lucene:lucene-analyzers-common:4.7.1'
     implementation 'org.apache.lucene:lucene-codecs:4.7.1'
+
+    testImplementation 'junit:junit:4.13.2'
+    testImplementation 'org.robolectric:robolectric:4.18.1'
 }
 
 configurations.configureEach {
@@ -75,6 +78,15 @@ android {
             renderscript.srcDirs = ['src']
             res.srcDirs = ['res']
             assets.srcDirs = ['assets']
+        }
+        test {
+            java.srcDirs = ['test']
+        }
+    }
+
+    testOptions {
+        unitTests {
+            includeAndroidResources = true
         }
     }
 
