@@ -6,6 +6,7 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map.Entry;
 
 import org.apache.lucene.analysis.Analyzer;
@@ -17,6 +18,7 @@ import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
 import org.apache.lucene.document.Document;
 import org.apache.lucene.document.Field.Store;
 import org.apache.lucene.document.LongField;
+import org.apache.lucene.document.StringField;
 import org.apache.lucene.document.TextField;
 import org.apache.lucene.index.DirectoryReader;
 import org.apache.lucene.index.IndexWriter;
@@ -53,6 +55,7 @@ import com.alyx.contactmerger.contacts.Contact;
 import com.alyx.contactmerger.contacts.ContactDataMapper;
 import com.alyx.contactmerger.contacts.ImMetadata;
 import com.alyx.contactmerger.contacts.Metadata;
+import com.alyx.contactmerger.contacts.PhoneKey;
 import com.alyx.contactmerger.contacts.RawContact;
 import com.alyx.contactmerger.graph.GraphIO;
 import com.alyx.contactmerger.graph.UndirectedGraph;
@@ -68,6 +71,13 @@ public class AnalyzerThread extends Thread {
     protected static float PHASE2 = 0.9f;
 
     protected final static String LOGTAG = "contactmerger.AnalyzerThread";
+
+    /**
+     * Edge weight added, in each direction, when two contacts share exactly
+     * the same phone number. Both directions are summed, so one shared
+     * number gives 2 * 2.0 = 4.0, above the 3.5 threshold of GraphConverter.
+     */
+    protected final static double PHONE_MATCH_WEIGHT = 2.0;
     protected final File path;
 
     protected Context context;
@@ -230,6 +240,9 @@ public class AnalyzerThread extends Thread {
             long id = Long.parseLong(doc.getValues("id")[0]);
             Log.d(LOGTAG, "Analyzing document " + i  + " contact " + id + " " + done + "/" + ids.length);
 
+            // prefix coded id, used to exclude the contact from its own results
+            NumericUtils.longToPrefixCoded(id, 0, bytes);
+
             // try to find dups based on the "all" field
 
             try {
@@ -240,8 +253,13 @@ public class AnalyzerThread extends Thread {
                 words.clear();
                 int wordCount = 0;
                 while (stream.incrementToken()) {
-                    wordCount++;
                     String sterm = term.toString();
+                    // Numbers (phone numbers, house numbers, postal codes)
+                    // are not compared here: two different phone numbers
+                    // share most of their 2-digit groups ("06", "12"...).
+                    // Phone numbers are compared exactly below.
+                    if (PhoneKey.containsDigit(sterm)) continue;
+                    wordCount++;
                     Integer count = words.get(sterm);
                     if (count == null) {
                         words.put(sterm, 1);
@@ -251,54 +269,80 @@ public class AnalyzerThread extends Thread {
                 }
                 stream.close();
 
-                for (Entry<String, Integer> entry : words.entrySet()) {
-                    double frequency = ((double) entry.getValue()) / wordCount;
-                    String t = entry.getKey();
-                    Query q = null;
-                    if (t.length() <= 3) {
-                        q = new TermQuery(new Term("all", t));
-                    } else if (t.length() <= 6) {
-                        q = new FuzzyQuery(new Term("all", t), 1, 2);
-                    } else {
-                        q = new FuzzyQuery(new Term("all", t), 2, 2);
+                // Skip contacts whose "all" field holds only numbers.
+                if (!words.isEmpty()) {
+                    for (Entry<String, Integer> entry : words.entrySet()) {
+                        double frequency = ((double) entry.getValue()) / wordCount;
+                        String t = entry.getKey();
+                        Query q = null;
+                        if (t.length() <= 3) {
+                            q = new TermQuery(new Term("all", t));
+                        } else if (t.length() <= 6) {
+                            q = new FuzzyQuery(new Term("all", t), 1, 2);
+                        } else {
+                            q = new FuzzyQuery(new Term("all", t), 2, 2);
+                        }
+                        q.setBoost((float) frequency);
+                        root.add(new BooleanClause(q, Occur.SHOULD));
                     }
-                    q.setBoost((float) frequency);
-                    root.add(new BooleanClause(q, Occur.SHOULD));
-                }
-                root.setMinimumNumberShouldMatch(Math.min(
-                        words.size(),
-                        1 + words.size() * 2 / 3
-                ));
-                float boost = (float) (
-                        0.1 + 0.9 * (words.size() - 1) / words.size()
-                );
-                root.setBoost(boost);
-                NumericUtils.longToPrefixCoded(id, 0, bytes);
-                root.add(new BooleanClause(new TermQuery(
-                        new Term("id", bytes)),
-                        Occur.MUST_NOT
-                ));
+                    root.setMinimumNumberShouldMatch(Math.min(
+                            words.size(),
+                            1 + words.size() * 2 / 3
+                    ));
+                    float boost = (float) (
+                            0.1 + 0.9 * (words.size() - 1) / words.size()
+                    );
+                    root.setBoost(boost);
+                    root.add(new BooleanClause(new TermQuery(
+                            new Term("id", bytes)),
+                            Occur.MUST_NOT
+                    ));
 
-                TopDocs docs = search.search(root, 20);
-                if (docs.scoreDocs.length > 0) {
-                    Log.d(LOGTAG, "Reference " + Arrays.toString(doc.getValues("display_name")));
+                    TopDocs docs = search.search(root, 20);
+                    if (docs.scoreDocs.length > 0) {
+                        Log.d(LOGTAG, "Reference " + Arrays.toString(doc.getValues("display_name")));
+                    }
+                    for (ScoreDoc otherDoc : docs.scoreDocs) {
+                        Document other = reader.document(otherDoc.doc);
+                        long otherId = Long.parseLong(other.getValues("id")[0]);
+                        String log =
+                                "Hit: doc " + otherDoc.doc + " / contact " +
+                                        otherId + " / score " + otherDoc.score +
+                                        " " + Arrays.toString(other.getValues("display_name"));
+                        Log.d(LOGTAG, log);
+                        Double d = graph.getEdge(id, otherId);
+                        if (d == null) {
+                            d = 0d;
+                        }
+                        graph.setEdge(id, otherId, d + otherDoc.score);
+                    }
                 }
+            } catch (BooleanQuery.TooManyClauses e) {
+                e.printStackTrace();
+            }
+
+            // try to find dups based on identical phone numbers
+            String phoneKeys[] = doc.getValues("phone_key");
+            HashSet<Long> phoneMatches = new HashSet<Long>();
+            for (String key : new HashSet<String>(Arrays.asList(phoneKeys))) {
+                BooleanQuery phoneQuery = new BooleanQuery();
+                phoneQuery.add(new BooleanClause(
+                        new TermQuery(new Term("phone_key", key)), Occur.MUST));
+                phoneQuery.add(new BooleanClause(new TermQuery(
+                        new Term("id", bytes)), Occur.MUST_NOT));
+                TopDocs docs = search.search(phoneQuery, 10);
                 for (ScoreDoc otherDoc : docs.scoreDocs) {
                     Document other = reader.document(otherDoc.doc);
                     long otherId = Long.parseLong(other.getValues("id")[0]);
-                    String log =
-                            "Hit: doc " + otherDoc.doc + " / contact " +
-                                    otherId + " / score " + otherDoc.score +
-                                    " " + Arrays.toString(other.getValues("display_name"));
-                    Log.d(LOGTAG, log);
+                    if (!phoneMatches.add(otherId)) continue;
+                    Log.d(LOGTAG, "Hit [phone " + key + "]: contact " + otherId +
+                            " " + Arrays.toString(other.getValues("display_name")));
                     Double d = graph.getEdge(id, otherId);
                     if (d == null) {
                         d = 0d;
                     }
-                    graph.setEdge(id, otherId, d + otherDoc.score);
+                    graph.setEdge(id, otherId, d + PHONE_MATCH_WEIGHT);
                 }
-            } catch (BooleanQuery.TooManyClauses e) {
-                e.printStackTrace();
             }
 
             try {
@@ -507,9 +551,14 @@ public class AnalyzerThread extends Thread {
                                 String str = data.getData(0);
                                 doc.add(new TextField(
                                         "phonenumber", str, Store.YES));
-                                doc.add(new TextField(
-                                        "key_contact", str, Store.YES));
-                                all = all + " " + data.getData(0);
+                                // Exact comparison only: no fuzzy matching
+                                // on phone numbers (a fuzzy match accepts
+                                // numbers that differ by 1 or 2 digits).
+                                String key = PhoneKey.of(str);
+                                if (key != null) {
+                                    doc.add(new StringField(
+                                            "phone_key", key, Store.YES));
+                                }
                             }
                             continue;
                         }
