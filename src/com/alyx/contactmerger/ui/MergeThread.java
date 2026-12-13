@@ -19,6 +19,8 @@ import com.alyx.contactmerger.log.Database;
 
 public class MergeThread extends Thread {
 
+    private static final String TAG = "MergeThread";
+
     private final static String[] CONTACTS_RAW_CONTACT_ID_PROJECTION =
         new String[]{
             ContactsContract.RawContacts._ID
@@ -41,7 +43,9 @@ public class MergeThread extends Thread {
         // give the UI some time to show up.
         try {
             Thread.sleep(100);
-        } catch (Exception e) { /* nothing to do */ }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
 
         // 2 step merge...
         // 1. Get all raw contacts for the given contact and
@@ -56,7 +60,7 @@ public class MergeThread extends Thread {
                     CONTACTS_RAW_CONTACT_ID_PROJECTION,
                     ContactsContract.RawContacts.CONTACT_ID + "=" + i, null, null);
             } catch (RemoteException e) {
-                e.printStackTrace();
+                Log.e(TAG, "Cannot query raw contacts", e);
             }
             if (c != null && c.moveToFirst()) {
                 final int columnIndex = c.getColumnIndex(ContactsContract.RawContacts._ID);
@@ -65,10 +69,11 @@ public class MergeThread extends Thread {
                     c.moveToNext();
                 }
             }
+            if (c != null) c.close();
             if (raw.size() == 0) {
-                Log.d("MergeThread", "Could not resolve contact " + i);
+                Log.d(TAG, "Could not resolve contact " + i);
             } else {
-                Log.d("MergeThread", "Contact " + i + " has " + raw.size() + " raw contacts");
+                Log.d(TAG, "Contact " + i + " has " + raw.size() + " raw contacts");
             }
         }
 
@@ -100,7 +105,7 @@ public class MergeThread extends Thread {
                 long ida = Math.min(a, b);
                 long idb = Math.max(a, b);
 
-                Log.d("MergeThread", "Merge RawContacts " + ida + "+" + idb);
+                Log.d(TAG, "Merge RawContacts " + ida + "+" + idb);
 
                 int oldValue = mapper.getAggregationMode(ida, idb);
                 if (oldValue == ContactsContract.AggregationExceptions.TYPE_AUTOMATIC) {
@@ -130,24 +135,22 @@ public class MergeThread extends Thread {
                     // small batches or we may stall the UI (ANR)
                     try {
                         contactsProvider.applyBatch(ops);
-                    } catch (OperationApplicationException e) {
-                        e.printStackTrace();
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
+                    } catch (OperationApplicationException | RemoteException e) {
+                        Log.e(TAG, "Cannot apply aggregation exceptions", e);
                     }
                     ops.clear();
                     try {
                         Thread.sleep(1);
-                    } catch (Exception e) { /* nothing to do */ }
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
                 }
             }
         }
         try {
             contactsProvider.applyBatch(ops);
-        } catch (OperationApplicationException e) {
-            e.printStackTrace();
-        } catch (RemoteException e) {
-            e.printStackTrace();
+        } catch (OperationApplicationException | RemoteException e) {
+            Log.e(TAG, "Cannot apply aggregation exceptions", e);
         }
 
         Database.log(context, context.getString(R.string.history_action_merged, sb.toString()),

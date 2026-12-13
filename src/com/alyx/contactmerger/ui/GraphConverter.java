@@ -1,5 +1,6 @@
 package com.alyx.contactmerger.ui;
 
+import android.util.Log;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.TreeSet;
@@ -17,6 +18,8 @@ import com.alyx.contactmerger.ui.model.MergeContact;
 import com.alyx.contactmerger.ui.model.RootContact;
 
 public class GraphConverter {
+
+    private static final String TAG = "AA-ContactMerger/GraphConverter";
 
     public static ArrayList<MergeContact> convert(
         UndirectedGraph<Long, Double> graph,
@@ -91,7 +94,7 @@ public class GraphConverter {
                 }
                 c.close();
             } catch (RemoteException e) {
-                e.printStackTrace();
+                Log.e(TAG, "Cannot read aggregation exceptions", e);
             }
             if (separate) {
                 continue;
@@ -115,7 +118,7 @@ public class GraphConverter {
                 }
                 c.close();
             } catch (RemoteException e) {
-                e.printStackTrace();
+                Log.e(TAG, "Cannot read aggregation exceptions", e);
             }
             if (separate) {
                 continue;

@@ -35,6 +35,8 @@ import com.alyx.contactmerger.util.LRU;
  */
 public class LogListAdapter extends CursorAdapter implements View.OnClickListener {
 
+    private static final String TAG = "AA-ContactMerger/LogListAdapter";
+
     protected final Context context;
     protected final LayoutInflater layoutInflater;
     protected final static int mergeBGa = Color.rgb(255, 255, 246);
@@ -109,8 +111,7 @@ public class LogListAdapter extends CursorAdapter implements View.OnClickListene
                             bitmapData.put(contactId, contact.getPhotoThumbnailUri());
                             found = true;
                         } catch (Exception e) {
-                    /* invalid uri, should never(!) happen */
-                            e.printStackTrace();
+                            Log.w(TAG, "Invalid photo URI for contact " + contactId, e);
                         }
                     } else {
                         for (RawContact raw : contact.getRawContacts()) {
@@ -126,6 +127,7 @@ public class LogListAdapter extends CursorAdapter implements View.OnClickListene
                                     found = true;
                                     break;
                                 } catch (Exception e) {
+                                    Log.w(TAG, "Cannot decode photo for contact " + contactId, e);
                                 }
                             }
                         }

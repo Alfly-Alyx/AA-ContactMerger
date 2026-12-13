@@ -2,6 +2,7 @@ package com.alyx.contactmerger.ui.model;
 
 import android.content.Context;
 import android.content.Intent;
+import android.util.Log;
 import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 
 import java.io.DataOutputStream;
@@ -15,6 +16,8 @@ import java.util.concurrent.atomic.AtomicLong;
 import java.util.concurrent.locks.ReentrantLock;
 
 public class ModelSavePool {
+
+    private static final String TAG = "AA-ContactMerger/ModelSavePool";
 
     protected static ModelSavePool instance;
 
@@ -65,15 +68,19 @@ public class ModelSavePool {
                 }
 
                 writeLock.lock();
-                // check the generation
-                if (generation.get() > igeneration) {
-                    return;
-                }
-                generation.set(igeneration);
+                try {
+                    // check the generation
+                    if (generation.get() > igeneration) {
+                        return;
+                    }
+                    generation.set(igeneration);
 
-                try (DataOutputStream dos = new DataOutputStream(new FileOutputStream(tmpModelFile))) {
-                    dos.write(data);
-                    dos.flush();
+                    try (DataOutputStream dos = new DataOutputStream(new FileOutputStream(tmpModelFile))) {
+                        dos.write(data);
+                        dos.flush();
+                    }
+                } finally {
+                    writeLock.unlock();
                 }
 
                 if (model.isEmpty()) {
@@ -82,12 +89,8 @@ public class ModelSavePool {
                     intent.putExtra("timestamp", System.currentTimeMillis()); // Ajout du timestamp à l'intent
                     LocalBroadcastManager.getInstance(context).sendBroadcast(intent);
                 }
-            } catch (Exception ignored) {
-                // Gérer les exceptions ici si nécessaire
-            } finally {
-                try {
-                    writeLock.unlock();
-                } catch (Exception ignored) {}
+            } catch (Exception e) {
+                Log.e(TAG, "Cannot save merge model to " + tmpModelFile, e);
             }
         });
     }
