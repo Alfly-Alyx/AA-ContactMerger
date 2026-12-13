@@ -29,8 +29,9 @@ android {
         applicationId "com.alyx.contactmerger"
         minSdk 23
         targetSdk 36
-        versionCode 16
-        versionName "AA-1.0"
+        // The release workflow passes -PversionCode=... -PversionName=... built from the Git tag.
+        versionCode((project.findProperty('versionCode') ?: '16') as int)
+        versionName((project.findProperty('versionName') ?: 'AA-1.0') as String)
     }
 
     packagingOptions {
