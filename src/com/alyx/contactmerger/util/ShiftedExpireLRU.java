@@ -2,6 +2,7 @@ package com.alyx.contactmerger.util;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.Map;
 
 import com.alyx.contactmerger.contacts.ContactDataMapper;
 
@@ -78,7 +79,7 @@ public class ShiftedExpireLRU extends LinkedHashMap<ContactDataMapper.MethodCall
      * @return true if the eldest entry should be removed, false otherwise
      */
     @Override
-    protected boolean removeEldestEntry(Entry<ContactDataMapper.MethodCall, Object> eldest) {
+    protected boolean removeEldestEntry(Map.Entry<ContactDataMapper.MethodCall, Object> eldest) {
         return size() > capacity; // Ensure we don't exceed the cache capacity
     }
 }
