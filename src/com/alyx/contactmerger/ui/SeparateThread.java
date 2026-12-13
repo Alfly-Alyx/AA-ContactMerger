@@ -19,6 +19,8 @@ import com.alyx.contactmerger.log.Database;
 
 public class SeparateThread extends Thread {
 
+    private static final String TAG = "SeparateThread";
+
     protected final static String[] CONTACTS_RAW_CONTACT_ID_PROJECTION =
         new String[]{
             ContactsContract.RawContacts._ID,
@@ -46,7 +48,9 @@ public class SeparateThread extends Thread {
         // give the UI some time to show up.
         try {
             Thread.sleep(100);
-        } catch (Exception e) { /* nothing to do */ }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
 
         // 2 step merge...
         // 1. Get all raw contacts for the given contact and
@@ -61,7 +65,7 @@ public class SeparateThread extends Thread {
                 CONTACTS_RAW_CONTACT_ID_PROJECTION,
                 ContactsContract.RawContacts.CONTACT_ID + "=" + root, null, null);
         } catch (RemoteException e) {
-            e.printStackTrace();
+            Log.e(TAG, "Cannot query raw contacts", e);
         }
         if (c != null && c.moveToFirst()) {
             final int columnIndex = c.getColumnIndex(ContactsContract.RawContacts._ID);
@@ -70,14 +74,12 @@ public class SeparateThread extends Thread {
                 c.moveToNext();
             }
         }
-        try {
-            c.close();
-        } catch (Exception e) { /* No action required */ }
+        if (c != null) c.close();
         if (rootRaw.size() == 0) {
-            Log.d("SeparateThread", "Could not resolve contact " + root);
+            Log.d(TAG, "Could not resolve contact " + root);
             return;
         } else {
-            Log.d("SeparateThread", "Contact " + root + " has " + rootRaw.size() + " raw contacts");
+            Log.d(TAG, "Contact " + root + " has " + rootRaw.size() + " raw contacts");
         }
 
         ArrayList<Long> raw = new ArrayList<Long>(4);
@@ -89,7 +91,7 @@ public class SeparateThread extends Thread {
                     CONTACTS_RAW_CONTACT_ID_PROJECTION,
                     ContactsContract.RawContacts.CONTACT_ID + "=" + i, null, null);
             } catch (RemoteException e) {
-                e.printStackTrace();
+                Log.e(TAG, "Cannot query raw contacts", e);
             }
             if (c != null && c.moveToFirst()) {
                 final int columnIndex = c.getColumnIndex(ContactsContract.RawContacts._ID);
@@ -98,13 +100,11 @@ public class SeparateThread extends Thread {
                     c.moveToNext();
                 }
             }
-            try {
-                c.close();
-            } catch (Exception e) { /* No action required */ }
+            if (c != null) c.close();
             if (raw.size() == 0) {
-                Log.d("SeparateThread", "Could not resolve contact " + i);
+                Log.d(TAG, "Could not resolve contact " + i);
             } else {
-                Log.d("SeparateThread", "Contact " + i + " has " + raw.size() + " raw contacts");
+                Log.d(TAG, "Contact " + i + " has " + raw.size() + " raw contacts");
             }
         }
 
@@ -162,24 +162,22 @@ public class SeparateThread extends Thread {
                     // small batches or we may stall the UI (ANR)
                     try {
                         contactsProvider.applyBatch(ops);
-                    } catch (OperationApplicationException e) {
-                        e.printStackTrace();
-                    } catch (RemoteException e) {
-                        e.printStackTrace();
+                    } catch (OperationApplicationException | RemoteException e) {
+                        Log.e(TAG, "Cannot apply aggregation exceptions", e);
                     }
                     ops.clear();
                     try {
                         Thread.sleep(1);
-                    } catch (Exception e) { /* nothing to do */ }
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
                 }
             }
         }
         try {
             contactsProvider.applyBatch(ops);
-        } catch (OperationApplicationException e) {
-            e.printStackTrace();
-        } catch (RemoteException e) {
-            e.printStackTrace();
+        } catch (OperationApplicationException | RemoteException e) {
+            Log.e(TAG, "Cannot apply aggregation exceptions", e);
         }
         Contact contact = mapper.getContactById(root, false, false);
         HashSet<String> names = new HashSet<>((1 + id.length) * 2 + 1);
