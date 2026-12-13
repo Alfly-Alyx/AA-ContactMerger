@@ -30,6 +30,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Looks for a newer GitHub release of the application and installs its APK.
@@ -48,10 +49,12 @@ public final class UpdateManager {
     private static final String PREFERENCES = "updates";
     private static final String KEY_LAST_CHECK = "last_check";
     private static final String KEY_IGNORED_TAG = "ignored_tag";
-    private static final long CHECK_INTERVAL_MS = 24L * 60 * 60 * 1000;
+    private static final long CHECK_INTERVAL_MS = 60L * 60 * 1000;
     private static final int TIMEOUT_MS = 15_000;
 
     private static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
+    /** Avoids two automatic checks, and two dialogs, when the activity restarts quickly. */
+    private static final AtomicBoolean AUTOMATIC_CHECK_RUNNING = new AtomicBoolean();
 
     private final Activity activity;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -60,15 +63,19 @@ public final class UpdateManager {
         this.activity = activity;
     }
 
-    /** Checks at most once a day, silently, and only offers a release the user did not skip. */
+    /**
+     * Called each time the application comes to the foreground. Checks at most once
+     * an hour (counted from the last successful check), silently, and only offers a
+     * release the user did not skip.
+     */
     public void checkAutomatically() {
-        SharedPreferences prefs = preferences();
-        long now = System.currentTimeMillis();
-        if (now - prefs.getLong(KEY_LAST_CHECK, 0) < CHECK_INTERVAL_MS) {
+        long elapsed = System.currentTimeMillis() - preferences().getLong(KEY_LAST_CHECK, 0);
+        if (elapsed >= 0 && elapsed < CHECK_INTERVAL_MS) {
             return;
         }
-        prefs.edit().putLong(KEY_LAST_CHECK, now).apply();
-        check(false);
+        if (AUTOMATIC_CHECK_RUNNING.compareAndSet(false, true)) {
+            check(false);
+        }
     }
 
     /** Checks now and reports the result, including "up to date" and errors. */
@@ -79,19 +86,29 @@ public final class UpdateManager {
 
     private void check(final boolean manual) {
         EXECUTOR.execute(() -> {
-            ReleaseInfo release;
             try {
-                release = ReleaseInfo.fromGitHubJson(fetchLatestRelease());
-            } catch (Exception e) {
-                Log.w(TAG, "Update check failed", e);
-                if (manual) {
-                    main.post(() -> toast(R.string.update_check_failed));
+                checkInBackground(manual);
+            } finally {
+                if (!manual) {
+                    AUTOMATIC_CHECK_RUNNING.set(false);
                 }
-                return;
             }
-            final ReleaseInfo result = release;
-            main.post(() -> onReleaseFound(result, manual));
         });
+    }
+
+    private void checkInBackground(final boolean manual) {
+        final ReleaseInfo release;
+        try {
+            release = ReleaseInfo.fromGitHubJson(fetchLatestRelease());
+            preferences().edit().putLong(KEY_LAST_CHECK, System.currentTimeMillis()).apply();
+        } catch (Exception e) {
+            Log.w(TAG, "Update check failed", e);
+            if (manual) {
+                main.post(() -> toast(R.string.update_check_failed));
+            }
+            return;
+        }
+        main.post(() -> onReleaseFound(release, manual));
     }
 
     private String fetchLatestRelease() throws IOException {

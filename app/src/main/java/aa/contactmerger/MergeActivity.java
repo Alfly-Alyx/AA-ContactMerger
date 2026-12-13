@@ -102,9 +102,6 @@ public class MergeActivity extends Activity implements View.OnClickListener {
         }
 
         updateManager = new UpdateManager(this);
-        if (savedInstanceState == null) {
-            updateManager.checkAutomatically();
-        }
     }
 
     public void updateList() {
@@ -230,6 +227,7 @@ public class MergeActivity extends Activity implements View.OnClickListener {
         LocalBroadcastManager.getInstance(getApplicationContext())
                 .registerReceiver(receiver, new IntentFilter("aa.contactmerger.ANALYSE"));
         receiverRegistered = true;
+        updateManager.checkAutomatically();
         if (hasContactsPermission()) {
             initializeContactList();
         }
