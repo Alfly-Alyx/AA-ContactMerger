@@ -38,7 +38,7 @@ AA-1.0 is the first stable release of the modernised edition. It brings a cleare
 4. Choose the contacts to merge, or keep them separate.
 5. Consult the merge history if you need to review previous actions.
 
-The application analyses contacts on the device. It does not require an online account or a cloud service to do its job.
+The application analyses contacts on the device. It does not require an online account or a cloud service to do its job. Its only network access is the update check described below.
 
 ## Project status
 
@@ -71,6 +71,27 @@ Run the unit tests (JUnit and Robolectric, under `app/src/test/java/`) with:
 Every push to `main` and every pull request is built and tested by GitHub Actions (`.github/workflows/android.yml`).
 
 > `local.properties`, SDK folders, Gradle caches, backups, and generated APKs are intentionally excluded from Git.
+
+## Updates
+
+The application checks the latest [GitHub release](https://github.com/Alfly-Alyx/AA-ContactMerger/releases/latest) at most once a day when it opens, and on demand from the menu (**Check for updates**). When a newer version is available, it shows the release notes and, if you accept, downloads the APK and asks Android to install it.
+
+- This is the only network access of the application: contacts never leave the device.
+- Android only installs the update if it is signed with the same key as the installed version.
+- The first time, Android asks you to allow Contact Merger to install unknown apps, then to confirm the installation. On Android 12 and later, the next updates may be installed without that confirmation.
+
+### Publishing a release
+
+The `Release` workflow (`.github/workflows/release.yml`) runs the tests, builds and signs the APK, checks that its certificate is the one of version 1.0, then publishes it as a GitHub release. Start it either by pushing a tag (`git tag v1.1` then `git push origin v1.1`), or from **Actions > Release > Run workflow** with the version number (`1.1`). The version name becomes `AA-1.1` and the version code is computed from the number.
+
+The workflow needs four repository secrets (**Settings > Secrets and variables > Actions**):
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | The keystore file encoded in Base64 |
+| `ANDROID_KEYSTORE_PASSWORD` | The keystore password |
+| `ANDROID_KEY_ALIAS` | The key alias |
+| `ANDROID_KEY_PASSWORD` | The key password |
 
 ## Credits and licence
 
