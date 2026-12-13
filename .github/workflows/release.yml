@@ -1,0 +1,143 @@
+name: Release
+
+# Publishes a signed APK as a GitHub release. The application checks the latest
+# release and offers to install it (see app/src/main/java/.../update/).
+#
+# Two ways to start it:
+#  - push a tag such as v1.1 (git tag v1.1 && git push origin v1.1);
+#  - Actions > Release > Run workflow, and type the version (1.1). The tag is created.
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version à publier, par exemple 1.1 (le tag v1.1 sera créé)'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  # SHA-256 fingerprint of the certificate that signed AA-ContactMerger 1.0.
+  # Android refuses an update signed with another key, so the workflow refuses it too.
+  EXPECTED_CERT_SHA256: 5b2367dd864b375b616b6e02952e00ffe8b2d9b0d918eb8a8c931d5543e0370e
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version
+        id: version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            version="${INPUT_VERSION#v}"
+          else
+            version="${GITHUB_REF_NAME#v}"
+          fi
+          if ! [[ "$version" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+            echo "::error::Version invalide « $version » : utiliser 1.1 ou 1.1.2 (tag v1.1)."
+            exit 1
+          fi
+          IFS=. read -r major minor patch <<< "$version"
+          code=$(( major * 1000000 + ${minor:-0} * 1000 + ${patch:-0} ))
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Version $version, versionCode $code"
+
+      - name: Check that the release does not exist yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            echo "::error::La release $TAG existe déjà."
+            exit 1
+          fi
+
+      - name: Set up the signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret ANDROID_$name manquant (Settings > Secrets and variables > Actions)."
+              exit 1
+            fi
+          done
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > signing.properties
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        run: ./gradlew --stacktrace testDebugUnitTest
+
+      - name: Build the signed APK
+        run: >
+          ./gradlew --stacktrace assembleRelease
+          -PversionCode=${{ steps.version.outputs.code }}
+          -PversionName=AA-${{ steps.version.outputs.version }}
+
+      - name: Check the signature
+        id: apk
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          apk=app/build/outputs/apk/release/app-release.apk
+          if [ ! -f "$apk" ]; then
+            echo "::error::APK signé introuvable : $apk"
+            ls -R app/build/outputs/apk || true
+            exit 1
+          fi
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$apksigner" verify --print-certs "$apk" | tee certs.txt
+          actual=$(grep -m1 'certificate SHA-256 digest' certs.txt | awk '{print $NF}')
+          if [ "$actual" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::L'APK est signé avec une autre clé ($actual) que la version 1.0 ($EXPECTED_CERT_SHA256). Android refuserait la mise à jour."
+            exit 1
+          fi
+          out="AA-ContactMerger-$VERSION.apk"
+          cp "$apk" "$out"
+          echo "file=$out" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+          VERSION: ${{ steps.version.outputs.version }}
+          APK: ${{ steps.apk.outputs.file }}
+        run: >
+          gh release create "$TAG" "$APK"
+          --repo "$GITHUB_REPOSITORY"
+          --target "$GITHUB_SHA"
+          --title "AA-ContactMerger $VERSION"
+          --generate-notes
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" signing.properties
