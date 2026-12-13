@@ -62,6 +62,14 @@ Create a local `local.properties` file that points to your Android SDK, then run
 
 The generated APK is available under `build/outputs/apk/debug/`.
 
+Run the unit tests (JUnit and Robolectric, under `test/`) with:
+
+```bash
+./gradlew testDebugUnitTest
+```
+
+Every push to `main` and every pull request is built and tested by GitHub Actions (`.github/workflows/android.yml`).
+
 > `local.properties`, SDK folders, Gradle caches, backups, and generated APKs are intentionally excluded from Git.
 
 ## Credits and licence
