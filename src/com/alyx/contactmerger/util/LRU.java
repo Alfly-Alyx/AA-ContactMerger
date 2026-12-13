@@ -1,6 +1,7 @@
 package com.alyx.contactmerger.util;
 
 import java.util.LinkedHashMap;
+import java.util.Map;
 
 /**
  * Classic LRU implementation.
@@ -14,7 +15,7 @@ public class LRU<K, V> extends LinkedHashMap<K, V> {
         this.capacity = capacity;
     }
     @Override
-    protected boolean removeEldestEntry(Entry<K, V> eldest) {
+    protected boolean removeEldestEntry(Map.Entry<K, V> eldest) {
         return size() > capacity;
     }
 }
