@@ -74,7 +74,7 @@ Every push to `main` and every pull request is built and tested by GitHub Action
 
 ## Updates
 
-The application checks the latest [GitHub release](https://github.com/Alfly-Alyx/AA-ContactMerger/releases/latest) at most once a day when it opens, and on demand from the menu (**Check for updates**). When a newer version is available, it shows the release notes and, if you accept, downloads the APK and asks Android to install it.
+The application checks the latest [GitHub release](https://github.com/Alfly-Alyx/AA-ContactMerger/releases/latest) each time it is opened, at most once an hour, and on demand from the menu (**Check for updates**). When a newer version is available, it shows the release notes and, if you accept, downloads the APK and asks Android to install it.
 
 - This is the only network access of the application: contacts never leave the device.
 - Android only installs the update if it is signed with the same key as the installed version.
