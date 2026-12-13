@@ -102,10 +102,8 @@ public class MergeListAdapter extends BaseAdapter implements OnClickListener {
                 this.model = ModelIO.load(tmpModelFile);
             }
             notifyDataSetChanged();
-        } catch (FileNotFoundException e) {
-            e.printStackTrace();
         } catch (IOException e) {
-            e.printStackTrace();
+            Log.e(TAG, "Cannot load merge model", e);
         }
     }
 

@@ -96,11 +96,14 @@ public class AnalyzerService extends Service {
                 try {
                     analyzer.doStop();
                     analyzer.interrupt();
-                } catch (Exception ignored) {
+                } catch (Exception e) {
+                    Log.w(TAG, "Error while stopping analysis", e);
                 }
                 try {
                     Thread.sleep(10);
-                } catch (InterruptedException ignored) {
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
                 }
             }
             stopForeground(true);
@@ -229,6 +232,7 @@ public class AnalyzerService extends Service {
                 stopForeground(true);
                 notificationManager.cancel(NOTIFICATION_ID);
                 broadcastManager.sendBroadcast(new Intent("com.alyx.contactmerger.ANALYSE").putExtra("event", "abort"));
+                stopSelf();
             }
 
             @Override

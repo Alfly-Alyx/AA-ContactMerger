@@ -1,7 +1,6 @@
 package com.alyx.contactmerger;
 
 import java.io.File;
-import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -76,6 +75,7 @@ public class AnalyzerThread extends Thread {
     protected ContactDataMapper mapper;
     protected ArrayList<ProgressListener> listeners = new ArrayList<ProgressListener>(2);
     private boolean stop = false;
+    private boolean failed = false;
 
     public AnalyzerThread(Context context) {
         super();
@@ -87,15 +87,8 @@ public class AnalyzerThread extends Thread {
                 new StandardAnalyzer(Version.LUCENE_47), fieldAnalyzers);
         dir = null;
         path = context.getDatabasePath("contactsindex");
-        while (!path.exists()) {
-            path.mkdirs();
-            if (!path.exists()) {
-                try {
-                    Thread.sleep(1);
-                } catch (InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }
+        if (!path.exists() && !path.mkdirs() && !path.exists()) {
+            Log.e(LOGTAG, "Cannot create index directory " + path);
         }
         try {
             dir = new SimpleFSDirectory(path);
@@ -105,7 +98,7 @@ public class AnalyzerThread extends Thread {
                         ContactsContract.AUTHORITY_URI);
             mapper = new ContactDataMapper(provider);
         } catch (IOException e) {
-            e.printStackTrace();
+            Log.e(LOGTAG, "Cannot open contacts index in " + path, e);
         }
     }
 
@@ -168,32 +161,36 @@ public class AnalyzerThread extends Thread {
 
             reportProgress(0.996f);
 
-            try {
-                ModelIO.store(model, modelFile);
-                if (stop) return;
-            } catch (FileNotFoundException e) {
-                e.printStackTrace();
-            } catch (IOException e) {
-                e.printStackTrace();
-            }
+            ModelIO.store(model, modelFile);
 
-        } catch (IOException e) {
-            stop = true;
-            e.printStackTrace();
         } catch (Exception e) {
-            // we should never fail
-            stop = true;
-            e.printStackTrace();
+            // An analysis that fails must not be reported as completed:
+            // listeners are told to abort so the UI and the service stop waiting.
+            failed = true;
+            Log.e(LOGTAG, "Contact analysis failed", e);
         } finally {
             if (dir != null) {
                 try {
                     dir.close();
                     dir = null;
-                } catch (IOException e) {
                 } catch (Exception e) {
+                    Log.w(LOGTAG, "Cannot close contacts index", e);
                 }
             }
-            if (!stop) reportProgress(1f);
+            if (failed) {
+                notifyAbort();
+            } else if (!stop) {
+                reportProgress(1f);
+            }
+        }
+    }
+
+    private void notifyAbort() {
+        synchronized (listeners) {
+            for (ProgressListener listener : listeners) {
+                listener.update(0f);
+                listener.abort();
+            }
         }
     }
 
@@ -563,7 +560,9 @@ public class AnalyzerThread extends Thread {
         } finally {
             try {
                 writer.close(true);
-            } catch (Exception e) {}
+            } catch (Exception e) {
+                Log.w(LOGTAG, "Cannot close index writer", e);
+            }
         }
     }
 
@@ -574,25 +573,18 @@ public class AnalyzerThread extends Thread {
     public void doStop() {
         this.stop = true;
         try {
-            dir.clearLock(IndexWriter.WRITE_LOCK_NAME);
-            dir.close();
-            dir = null;
+            if (dir != null) {
+                dir.clearLock(IndexWriter.WRITE_LOCK_NAME);
+                dir.close();
+                dir = null;
+            }
         } catch (Exception e) {
-            e.printStackTrace();
+            Log.w(LOGTAG, "Cannot close contacts index while stopping", e);
         }
         File lock = new File(path, "write.lock");
-        if (lock.exists()) {
-            try {
-                lock.delete();
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
+        if (lock.exists() && !lock.delete()) {
+            Log.w(LOGTAG, "Cannot delete index lock " + lock);
         }
-        synchronized (listeners) {
-            for (ProgressListener listener : listeners) {
-                listener.update(0f);
-                listener.abort();
-            }
-        }
+        notifyAbort();
     }
 }
