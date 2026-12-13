@@ -23,13 +23,8 @@ repositories {
 
 apply plugin: 'com.android.application'
 
-sourceCompatibility = JavaVersion.VERSION_11
-targetCompatibility = JavaVersion.VERSION_11
-
 dependencies {
-    implementation 'com.tundem.aboutlibraries:library:2.0.3@aar'
     implementation 'androidx.core:core:1.15.0'
-    implementation 'org.ow2.asm:asm:4.0'
     implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.0.0'
     implementation 'com.esotericsoftware.kryo:kryo:2.24.0'
     implementation files('libs/lucene-core-4.7.1-android.jar')
