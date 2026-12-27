@@ -12,7 +12,7 @@ on:
 
 env:
   # Common key of the GitHub and Google Play editions (CN=Alfly-Alyx), see release.yml.
-  EXPECTED_CERT_SHA256: f7c8db89acb0dacb8c7417ca74ba7564ff8bf2112b20f68da437f6258469d832
+  EXPECTED_CERT_SHA256: bb00a7d08ec2e97fa2e02bf04a44c67ac75f58e3d58df6461a5582fc88a1f374
 
 permissions:
   contents: read

@@ -24,12 +24,10 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # SHA-256 fingerprints of the signing certificates.
-  # OLD: Androlink key (CN=Android Debug), which signed 1.1. Still used on Android 6 to 8.
-  # NEW: common key of the GitHub and Google Play editions (CN=Alfly-Alyx), used on Android 9 and later.
+  # SHA-256 fingerprint of the ContactMerger key (CN=Alfly-Alyx), shared by the GitHub and
+  # Google Play editions and used by no other application. 1.1 was signed with another key.
   # Android refuses an update signed with another key, so the workflow refuses it too.
-  OLD_CERT_SHA256: 12851ea0d45a88f3f995fab004bc7c5e3bd0dfcdf405e1837db396d83215cb9e
-  NEW_CERT_SHA256: f7c8db89acb0dacb8c7417ca74ba7564ff8bf2112b20f68da437f6258469d832
+  EXPECTED_CERT_SHA256: bb00a7d08ec2e97fa2e02bf04a44c67ac75f58e3d58df6461a5582fc88a1f374
 
 jobs:
   release:
@@ -74,19 +72,26 @@ jobs:
             exit 1
           fi
 
-      - name: Set up the signing keys
+      - name: Set up the signing key
         env:
-          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          PLAY_UPLOAD_KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
         run: |
-          for name in ANDROID_KEYSTORE_BASE64 PLAY_UPLOAD_KEYSTORE_BASE64; do
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
             if [ -z "${!name}" ]; then
-              echo "::error::Secret $name manquant (Settings > Secrets and variables > Actions)."
+              echo "::error::Secret PLAY_UPLOAD_$name manquant (Settings > Secrets and variables > Actions)."
               exit 1
             fi
           done
-          echo "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/old.jks"
-          echo "$PLAY_UPLOAD_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/new.jks"
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > signing.properties
 
       - uses: actions/setup-java@v4
         with:
@@ -98,27 +103,32 @@ jobs:
       - name: Unit tests
         run: ./gradlew --stacktrace testGithubDebugUnitTest
 
-      - name: Build the APK
+      - name: Build the signed APK
         run: >
           ./gradlew --stacktrace assembleGithubRelease
           -PversionCode=${{ steps.version.outputs.code }}
           -PversionName=AA-${{ steps.version.outputs.version }}
 
-      - name: Sign the APK and check its certificates
+      - name: Check the signature
         id: apk
         env:
           VERSION: ${{ steps.version.outputs.version }}
-          OLD_KEYSTORE: ${{ runner.temp }}/old.jks
-          OLD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          OLD_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          OLD_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
-          NEW_KEYSTORE: ${{ runner.temp }}/new.jks
-          NEW_KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
-          NEW_KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
-          NEW_KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
         run: |
+          apk=app/build/outputs/apk/github/release/app-github-release.apk
+          if [ ! -f "$apk" ]; then
+            echo "::error::APK signé introuvable : $apk"
+            ls -R app/build/outputs/apk || true
+            exit 1
+          fi
+          apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
+          "$apksigner" verify --print-certs "$apk" | tee certs.txt
+          actual=$(grep 'certificate SHA-256 digest' certs.txt | awk '{print $NF}' | sort -u)
+          if [ "$actual" != "$EXPECTED_CERT_SHA256" ]; then
+            echo "::error::L'APK est signé avec une autre clé ($actual) que la clé attendue ($EXPECTED_CERT_SHA256). Android refuserait la mise à jour."
+            exit 1
+          fi
           out="AA-ContactMerger-$VERSION.apk"
-          signing/sign-github-apk.sh app/build/outputs/apk/github/release/app-github-release-unsigned.apk "$out" signing/lineage
+          cp "$apk" "$out"
           echo "file=$out" >> "$GITHUB_OUTPUT"
 
       - name: Publish the release
@@ -134,6 +144,6 @@ jobs:
           --title "AA-ContactMerger $VERSION"
           --generate-notes
 
-      - name: Remove the signing keys
+      - name: Remove the signing key
         if: always()
-        run: rm -f "$RUNNER_TEMP/old.jks" "$RUNNER_TEMP/new.jks"
+        run: rm -f "$RUNNER_TEMP/release.jks" signing.properties

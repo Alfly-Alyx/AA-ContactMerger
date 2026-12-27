@@ -1,6 +1,2 @@
 # Auto detect text files and perform LF normalization
 * text=auto
-
-# Signing: shell script with LF endings, binary certificate lineage.
-signing/*.sh text eol=lf
-signing/lineage binary

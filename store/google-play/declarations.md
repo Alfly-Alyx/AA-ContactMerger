@@ -35,28 +35,28 @@ Une déclaration est demandée pour les applications ciblant Android 14 et plus.
 
 ## Clé de signature : à régler avant la première publication
 
-Pour passer d'une édition à l'autre sans désinstaller, donc sans perdre les réglages, Google Play doit signer l'application avec la clé commune (`CN=Alfly-Alyx`), et non avec une clé créée par Google.
+Pour passer d'une édition à l'autre sans désinstaller, donc sans perdre les réglages, Google Play doit signer l'application avec la clé de ContactMerger (`CN=Alfly-Alyx`, commune aux deux éditions et propre à cette application), et non avec une clé créée par Google.
 
 - Dans Play Console, page de signature d'application, choisir **Changer de clé** puis fournir une copie de sa propre clé. La console fournit l'outil d'export (PEPK) et les instructions.
 - **Contrôle obligatoire** : l'empreinte SHA-256 du certificat de signature d'application affichée par Play Console doit être
-  `F7:C8:DB:89:AC:B0:DA:CB:8C:74:17:CA:74:BA:75:64:FF:8B:F2:11:2B:20:F6:8D:A4:37:F6:25:84:69:D8:32`.
+  `BB:00:A7:D0:8E:C2:E9:7F:A2:E0:2B:F0:4A:44:C6:7A:C7:5F:58:E3:D5:8D:F6:46:1A:55:82:FC:88:A1:F3:74`.
   Sinon, ne pas publier.
 - Ce choix n'est possible qu'avant la première publication en test ouvert ou en production.
 - Google inscrit par défaut les nouvelles applications à une signature hybride avec des clés qu'il crée. La documentation consultée ne dit pas si elle est compatible avec une clé fournie : le contrôle de l'empreinte tranche.
 - Google conseille une clé d'importation différente de la clé de signature. Ici, c'est la même au départ ; elle peut être remplacée ensuite dans Play Console.
-- Conserver une copie de la clé hors du PC : sa perte empêcherait toute mise à jour de l'édition GitHub.
+- Conserver une copie de la clé hors du PC : sa perte empêcherait toute mise à jour de l'édition GitHub et le passage d'une édition à l'autre.
 
 ## Étapes de publication
 
 1. Créer un compte développeur Google Play et faire vérifier son identité.
-2. Publier d'abord la version 1.2 (ou suivante) sur GitHub : elle fait passer les téléphones de la clé de la 1.1 à la clé commune.
+2. Publier d'abord la version 1.2 (ou suivante) sur GitHub : c'est la première signée avec la clé de ContactMerger. La 1.1, signée avec une autre clé, doit être désinstallée avant.
 3. Lancer **Actions > Google Play bundle** et télécharger le fichier `.aab`.
 4. Créer l'application dans Play Console, fournir la clé commune (voir ci-dessus), puis remplir la fiche et les déclarations.
 5. Importer le `.aab` en test interne et contrôler l'empreinte, puis passer en test fermé.
 6. Compte personnel créé après le 13/11/2023 : le test fermé doit réunir au moins 12 testeurs inscrits pendant 14 jours consécutifs avant de demander l'accès à la production.
 7. Demander l'accès à la production, puis publier.
 
-L'identifiant `aa.contactmerger` devient définitif au premier import. Google exige aussi que les noms de paquets soient enregistrés, avec leurs clés, pour la vérification des développeurs Android. L'édition GitHub garde la clé de la 1.1 pour Android 6 à 8 : prévoir de l'enregistrer aussi.
+L'identifiant `aa.contactmerger` devient définitif au premier import. Google exige aussi que les noms de paquets soient enregistrés pour la vérification des développeurs Android.
 
 ## Sources
 
