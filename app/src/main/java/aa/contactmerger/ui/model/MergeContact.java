@@ -8,7 +8,9 @@ public class MergeContact implements Comparable<MergeContact> {
 
     @Override
     public int compareTo(MergeContact another) {
-        return root.sortName.compareToIgnoreCase(another.root.sortName);
+        int result = root.sortName.compareToIgnoreCase(another.root.sortName);
+        // two different contacts may have the same name
+        return result != 0 ? result : Long.compare(id, another.id);
     }
 
 }
