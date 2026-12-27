@@ -29,7 +29,7 @@ public class LogActivity extends Activity {
         }
 
         ListView list = (ListView)findViewById(R.id.action_list);
-        list.setAdapter(new LogListAdapter(getBaseContext()));
+        list.setAdapter(new LogListAdapter(this));
         list.setEmptyView(findViewById(R.id.no_actions));
     }
 
