@@ -22,6 +22,8 @@
     <string name="action_label">Action</string>
     <string name="history_action_merged">Merged: %1$s</string>
     <string name="history_action_separated">Separated: %1$s</string>
+    <string name="merge_failed">Not merged: %1$s. Run the analysis again.</string>
+    <string name="merge_contacts_missing">Some of these contacts no longer exist: %1$s. Run the analysis again.</string>
     <string name="about">About</string>
     <string name="about_version">Version %1$s</string>
     <string name="about_tagline">Find, review, and merge duplicate contacts.</string>

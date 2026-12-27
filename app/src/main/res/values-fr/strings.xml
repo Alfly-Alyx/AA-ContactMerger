@@ -17,6 +17,8 @@
     <string name="action_label">Action</string>
     <string name="history_action_merged">Fusion : %1$s</string>
     <string name="history_action_separated">Séparation : %1$s</string>
+    <string name="merge_failed">Fusion non effectuée : %1$s. Relancez l’analyse.</string>
+    <string name="merge_contacts_missing">Certains de ces contacts n’existent plus : %1$s. Relancez l’analyse.</string>
     <string name="action_log">Historique des fusions</string>
     <string name="title_activity_log">Historique des fusions</string>
     <string name="hello_world">Salut</string>

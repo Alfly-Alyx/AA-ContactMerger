@@ -53,6 +53,9 @@ public class GraphConverter {
             if (right == null) {
                 continue;
             }
+            if (left.getRawContacts() == null || right.getRawContacts() == null) {
+                continue;
+            }
             if (left.getId() == right.getId()) {
                 continue;
             }
@@ -134,20 +137,15 @@ public class GraphConverter {
                 if (root1 == root2) continue;
                 root = (root1.contacts.size() >= root2.contacts.size()) ? root1 : root2;
                 root2 = (root1.contacts.size() >= root2.contacts.size()) ? root2 : root1;
-                root1 = root;
-                for (MergeContact c: root2.contacts) {
+                // root2 becomes an ordinary member of the remaining group
+                MergeContact former = new MergeContact();
+                former.id = root2.id;
+                root.contacts.add(former);
+                root.contacts.addAll(root2.contacts);
+                for (MergeContact c : root.contacts) {
                     c.root = root;
+                    roots.put((int)c.id, root);
                 }
-                root1.contacts.addAll(root2.contacts);
-                roots.put((int)root2.id, root);
-                ArrayList<MergeContact> contacts =
-                        new ArrayList<MergeContact>(root1.contacts.size());
-                for (MergeContact m : root1.contacts) {
-                    if (m.id != c1 && m.id != c2) {
-                        contacts.add(m);
-                    }
-                }
-                root1.contacts = contacts;
             }
             if (root == null) {
                 Contact ref = null;
@@ -164,7 +162,7 @@ public class GraphConverter {
                 }
 		if (ref == null) continue;
                 root = new RootContact();
-                root.sortName = ref.getSortKeyPrimary();
+                root.sortName = ref.getSortKeyPrimary() == null ? "" : ref.getSortKeyPrimary();
                 root.id = ref.getId();
                 roots.put((int)left.getId(), root);
                 roots.put((int)right.getId(), root);
