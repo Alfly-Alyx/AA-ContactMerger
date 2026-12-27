@@ -1,14 +1,14 @@
-# AA-ContactMerger
+# ContactMerger
 
 <p align="center">
-  <img src="app/src/main/res/drawable/icon.png" alt="AA-ContactMerger icon" width="128" />
+  <img src="app/src/main/res/drawable/icon.png" alt="ContactMerger icon" width="128" />
 </p>
 
 <p align="center">
   <strong>Find duplicate contacts, review them with confidence, and merge them on your terms.</strong>
 </p>
 
-AA-ContactMerger is a lightweight Android application that analyses the device contact list to identify likely duplicates. It gives you a clear list to review before merging anything, so your address book stays tidy without losing control over your data.
+ContactMerger is a lightweight Android application that analyses the device contact list to identify likely duplicates. It gives you a clear list to review before merging anything, so your address book stays tidy without losing control over your data.
 
 ## A project with a story
 
@@ -93,7 +93,7 @@ This section applies to the GitHub edition. The application checks the latest [G
 
 - This is the only network access of the application: contacts never leave the device.
 - Android only installs the update if it is signed with the same key as the installed version.
-- The first time, Android asks you to allow Contact Merger to install unknown apps, then to confirm the installation. On Android 12 and later, the next updates may be installed without that confirmation.
+- The first time, Android asks you to allow ContactMerger to install unknown apps, then to confirm the installation. On Android 12 and later, the next updates may be installed without that confirmation.
 
 ### Publishing a release
 
@@ -119,4 +119,4 @@ The bundle is signed with an *upload key*, separate from the key of the GitHub e
 - Original project and original creator: [René Treffer](https://github.com/rtreffer/ContactMerger)
 - Current modernised edition: [Alfly-Alyx](https://github.com/Alfly-Alyx/AA-ContactMerger)
 
-AA-ContactMerger is available under the [Apache License, Version 2.0](LICENSE.txt).
+ContactMerger is available under the [Apache License, Version 2.0](LICENSE.txt).
