@@ -13,7 +13,6 @@ import android.app.Activity;
 import android.content.ContentProviderClient;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.net.Uri;
 import android.provider.ContactsContract;
@@ -59,15 +58,18 @@ public class MergeListAdapter extends BaseAdapter implements OnClickListener {
     protected long timestamp;
     protected static AtomicLong generation = new AtomicLong();
 
-    protected final static int rootBG = Color.rgb(255, 255, 255);
-    protected final static int mergeBGa = Color.rgb(255, 255, 246);
-    protected final static int mergeBGb = Color.rgb(248, 248, 255);
+    protected final int rootBG;
+    protected final int mergeBGa;
+    protected final int mergeBGb;
 
     public MergeListAdapter(Activity activity) {
         super();
         model = new ArrayList<MergeContact>();
 
         this.activity = activity;
+        rootBG = activity.getColor(R.color.surface_background);
+        mergeBGa = activity.getColor(R.color.row_background_a);
+        mergeBGb = activity.getColor(R.color.row_background_b);
 
         update();
 
