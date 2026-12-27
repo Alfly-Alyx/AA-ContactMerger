@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes a signed APK as a GitHub release. The application checks the latest
+# Publishes a signed APK of the "github" edition as a GitHub release. The application checks the latest
 # release and offers to install it (see app/src/main/java/.../update/).
 #
 # Two ways to start it:
@@ -96,11 +96,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Unit tests
-        run: ./gradlew --stacktrace testDebugUnitTest
+        run: ./gradlew --stacktrace testGithubDebugUnitTest
 
       - name: Build the signed APK
         run: >
-          ./gradlew --stacktrace assembleRelease
+          ./gradlew --stacktrace assembleGithubRelease
           -PversionCode=${{ steps.version.outputs.code }}
           -PversionName=AA-${{ steps.version.outputs.version }}
 
@@ -109,7 +109,7 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          apk=app/build/outputs/apk/release/app-release.apk
+          apk=app/build/outputs/apk/github/release/app-github-release.apk
           if [ ! -f "$apk" ]; then
             echo "::error::APK signé introuvable : $apk"
             ls -R app/build/outputs/apk || true

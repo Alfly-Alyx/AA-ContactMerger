@@ -46,6 +46,21 @@ This is the **stable AA-1.0 release**, validated for Android 6 through Android 1
 
 Compatibility with Android 17 has not yet been validated.
 
+## Two editions
+
+Both editions share the same code and the same application ID (`aa.contactmerger`). They differ only in how they are updated:
+
+| | `github` | `play` |
+| --- | --- | --- |
+| Distribution | APK in the GitHub releases | Google Play |
+| Updates | By the application itself, see [Updates](#updates) | By Google Play |
+| Network access | Update check only | None (no `INTERNET` permission) |
+| Android backup of the application data | Default | Disabled |
+
+They are signed with different keys, so one cannot be installed over the other: uninstall the first one before switching.
+
+See the [privacy policy](PRIVACY.md).
+
 ## Build from source
 
 The project uses Gradle and requires:
@@ -57,15 +72,15 @@ The project uses Gradle and requires:
 Create a local `local.properties` file that points to your Android SDK, then run:
 
 ```bash
-./gradlew assembleDebug
+./gradlew assembleGithubDebug
 ```
 
-The generated APK is available under `app/build/outputs/apk/debug/`.
+The generated APK is available under `app/build/outputs/apk/github/debug/`.
 
-Run the unit tests (JUnit and Robolectric, under `app/src/test/java/`) with:
+Run the unit tests (JUnit and Robolectric, under `app/src/test*/java/`) with:
 
 ```bash
-./gradlew testDebugUnitTest
+./gradlew testGithubDebugUnitTest testPlayDebugUnitTest
 ```
 
 Every push to `main` and every pull request is built and tested by GitHub Actions (`.github/workflows/android.yml`).
@@ -74,7 +89,7 @@ Every push to `main` and every pull request is built and tested by GitHub Action
 
 ## Updates
 
-The application checks the latest [GitHub release](https://github.com/Alfly-Alyx/AA-ContactMerger/releases/latest) each time it is opened, at most once an hour, and on demand from the menu (**Check for updates**). When a newer version is available, it shows the release notes and, if you accept, downloads the APK and asks Android to install it.
+This section applies to the GitHub edition. The application checks the latest [GitHub release](https://github.com/Alfly-Alyx/AA-ContactMerger/releases/latest) each time it is opened, at most once an hour, and on demand from the menu (**Check for updates**). When a newer version is available, it shows the release notes and, if you accept, downloads the APK and asks Android to install it.
 
 - This is the only network access of the application: contacts never leave the device.
 - Android only installs the update if it is signed with the same key as the installed version.
@@ -92,6 +107,12 @@ The workflow needs four repository secrets (**Settings > Secrets and variables >
 | `ANDROID_KEYSTORE_PASSWORD` | The keystore password |
 | `ANDROID_KEY_ALIAS` | The key alias |
 | `ANDROID_KEY_PASSWORD` | The key password |
+
+### Building the Google Play bundle
+
+The `Google Play bundle` workflow (`.github/workflows/play.yml`) runs the tests and builds the signed App Bundle (`.aab`). Start it from **Actions > Google Play bundle > Run workflow** with the version number. It publishes nothing: download the bundle from the run page, then upload it to Play Console. Store texts and declarations are in [`store/google-play/`](store/google-play/).
+
+The bundle is signed with an *upload key*, separate from the key of the GitHub edition; Google Play then signs the application with its own key. The workflow needs four other repository secrets: `PLAY_UPLOAD_KEYSTORE_BASE64`, `PLAY_UPLOAD_KEYSTORE_PASSWORD`, `PLAY_UPLOAD_KEY_ALIAS` and `PLAY_UPLOAD_KEY_PASSWORD`.
 
 ## Credits and licence
 

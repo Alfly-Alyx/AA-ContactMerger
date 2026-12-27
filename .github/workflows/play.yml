@@ -1,0 +1,104 @@
+name: Google Play bundle
+
+# Builds the App Bundle (.aab) of the "play" edition, signed with the upload key.
+# It publishes nothing: download the bundle from the run page and upload it to Play Console.
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version à construire, par exemple 1.2'
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  bundle:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read the version
+        id: version
+        env:
+          INPUT_VERSION: ${{ github.event.inputs.version }}
+        run: |
+          version="${INPUT_VERSION#v}"
+          if ! [[ "$version" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
+            echo "::error::Version invalide « $version » : utiliser 1.2 ou 1.2.1."
+            exit 1
+          fi
+          IFS=. read -r major minor patch <<< "$version"
+          # Same numbering as release.yml. Play Console refuses a versionCode already used.
+          code=$(( major * 1000000 + ${minor:-0} * 1000 + ${patch:-0} ))
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "Version $version, versionCode $code"
+
+      - name: Set up the upload key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
+        run: |
+          for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error::Secret PLAY_UPLOAD_$name manquant (Settings > Secrets and variables > Actions)."
+              exit 1
+            fi
+          done
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/upload.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/upload.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=$KEY_PASSWORD"
+          } > signing.properties
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests
+        run: ./gradlew --stacktrace testPlayDebugUnitTest
+
+      - name: Build the signed bundle
+        run: >
+          ./gradlew --stacktrace bundlePlayRelease
+          -PversionCode=${{ steps.version.outputs.code }}
+          -PversionName=AA-${{ steps.version.outputs.version }}
+
+      - name: Check the signature
+        id: aab
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          aab=app/build/outputs/bundle/playRelease/app-play-release.aab
+          keytool -printcert -jarfile "$aab" | tee cert.txt
+          if ! grep -q 'SHA256:' cert.txt; then
+            echo "::error::Le bundle n'est pas signé."
+            exit 1
+          fi
+          if grep -q 'CN=Android Debug' cert.txt; then
+            echo "::error::Le bundle est signé avec un certificat de débogage : utiliser une clé d'importation dédiée."
+            exit 1
+          fi
+          out="ContactMerger-$VERSION-play.aab"
+          cp "$aab" "$out"
+          echo "file=$out" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: google-play-bundle
+          path: ${{ steps.aab.outputs.file }}
+          if-no-files-found: error
+
+      - name: Remove the upload key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/upload.jks" signing.properties
