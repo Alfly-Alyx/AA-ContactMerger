@@ -194,9 +194,9 @@ public class MergeListAdapter extends BaseAdapter implements OnClickListener {
         MergeContact mcontact = (position >= model.size()) ? null : model.get(position);
         Contact contact = (mcontact == null) ? null :
                 contactMapper.getContactById((int)mcontact.id, true, true);
-        if (contact == null || (mcontact instanceof RootContact && ((RootContact)mcontact).contacts.size() == 0)) {
-            // should never happen....
-            if (position < model.size()) model.remove(position);
+        if (contact == null || contact.getRawContacts() == null || (mcontact instanceof RootContact && ((RootContact)mcontact).contacts.size() == 0)) {
+            // the contact was deleted, or merged elsewhere, since the analysis
+            if (position < model.size()) RootContact.removeMissing(model, position);
             ModelSavePool.getInstance().update(activity, timestamp, generation.getAndIncrement(), (ArrayList<MergeContact>)model.clone());
             notifyDataSetChanged();
             spacer.setVisibility(View.GONE);
