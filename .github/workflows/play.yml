@@ -1,6 +1,6 @@
 name: Google Play bundle
 
-# Builds the App Bundle (.aab) of the "play" edition, signed with the upload key.
+# Builds the App Bundle (.aab) of the "play" edition, signed with the common key.
 # It publishes nothing: download the bundle from the run page and upload it to Play Console.
 
 on:
@@ -9,6 +9,10 @@ on:
       version:
         description: 'Version à construire, par exemple 1.2'
         required: true
+
+env:
+  # Common key of the GitHub and Google Play editions (CN=Alfly-Alyx), see release.yml.
+  EXPECTED_CERT_SHA256: f7c8db89acb0dacb8c7417ca74ba7564ff8bf2112b20f68da437f6258469d832
 
 permissions:
   contents: read
@@ -31,13 +35,18 @@ jobs:
             exit 1
           fi
           IFS=. read -r major minor patch <<< "$version"
-          # Same numbering as release.yml. Play Console refuses a versionCode already used.
-          code=$(( major * 1000000 + ${minor:-0} * 1000 + ${patch:-0} ))
+          if (( 10#${minor:-0} > 999 || 10#${patch:-0} > 99 )); then
+            echo "::error::Version trop grande : 999 au maximum pour le 2e nombre, 99 pour le 3e."
+            exit 1
+          fi
+          # Code of the GitHub release of the same version + 1, so that Google Play offers
+          # the update to GitHub installs. Play Console refuses a code already used.
+          code=$(( 10#$major * 1000000 + 10#${minor:-0} * 1000 + 10#${patch:-0} * 10 + 1 ))
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "Version $version, versionCode $code"
 
-      - name: Set up the upload key
+      - name: Set up the signing key
         env:
           KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
@@ -81,12 +90,8 @@ jobs:
         run: |
           aab=app/build/outputs/bundle/playRelease/app-play-release.aab
           keytool -printcert -jarfile "$aab" | tee cert.txt
-          if ! grep -q 'SHA256:' cert.txt; then
-            echo "::error::Le bundle n'est pas signé."
-            exit 1
-          fi
-          if grep -q 'CN=Android Debug' cert.txt; then
-            echo "::error::Le bundle est signé avec un certificat de débogage : utiliser une clé d'importation dédiée."
+          if ! tr -d ':' < cert.txt | grep -qi "SHA256 *$EXPECTED_CERT_SHA256"; then
+            echo "::error::Le bundle n'est pas signé avec la clé commune aux deux éditions."
             exit 1
           fi
           out="ContactMerger-$VERSION-play.aab"
@@ -99,6 +104,6 @@ jobs:
           path: ${{ steps.aab.outputs.file }}
           if-no-files-found: error
 
-      - name: Remove the upload key
+      - name: Remove the signing key
         if: always()
         run: rm -f "$RUNNER_TEMP/upload.jks" signing.properties
