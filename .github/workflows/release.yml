@@ -1,6 +1,6 @@
 name: Release
 
-# Publishes a signed APK as a GitHub release. The application checks the latest
+# Publishes a signed APK of the "github" edition as a GitHub release. The application checks the latest
 # release and offers to install it (see app/src/main/java/.../update/).
 #
 # Two ways to start it:
@@ -24,10 +24,10 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # SHA-256 fingerprint of the Androlink signing certificate (CN=Android Debug), used from 1.1 on.
-  # The package name changed to aa.contactmerger in 1.1, so 1.0 installs are not updated in place.
+  # SHA-256 fingerprint of the ContactMerger key (CN=Alfly-Alyx), shared by the GitHub and
+  # Google Play editions and used by no other application. 1.1 was signed with another key.
   # Android refuses an update signed with another key, so the workflow refuses it too.
-  EXPECTED_CERT_SHA256: 12851ea0d45a88f3f995fab004bc7c5e3bd0dfcdf405e1837db396d83215cb9e
+  EXPECTED_CERT_SHA256: bb00a7d08ec2e97fa2e02bf04a44c67ac75f58e3d58df6461a5582fc88a1f374
 
 jobs:
   release:
@@ -51,7 +51,12 @@ jobs:
             exit 1
           fi
           IFS=. read -r major minor patch <<< "$version"
-          code=$(( major * 1000000 + ${minor:-0} * 1000 + ${patch:-0} ))
+          if (( 10#${minor:-0} > 999 || 10#${patch:-0} > 99 )); then
+            echo "::error::Version trop grande : 999 au maximum pour le 2e nombre, 99 pour le 3e."
+            exit 1
+          fi
+          # The Google Play bundle of the same version uses this code + 1 (see play.yml).
+          code=$(( 10#$major * 1000000 + 10#${minor:-0} * 1000 + 10#${patch:-0} * 10 ))
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=v$version" >> "$GITHUB_OUTPUT"
           echo "code=$code" >> "$GITHUB_OUTPUT"
@@ -69,14 +74,14 @@ jobs:
 
       - name: Set up the signing key
         env:
-          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
-          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          KEYSTORE_BASE64: ${{ secrets.PLAY_UPLOAD_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.PLAY_UPLOAD_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.PLAY_UPLOAD_KEY_PASSWORD }}
         run: |
           for name in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS KEY_PASSWORD; do
             if [ -z "${!name}" ]; then
-              echo "::error::Secret ANDROID_$name manquant (Settings > Secrets and variables > Actions)."
+              echo "::error::Secret PLAY_UPLOAD_$name manquant (Settings > Secrets and variables > Actions)."
               exit 1
             fi
           done
@@ -96,11 +101,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Unit tests
-        run: ./gradlew --stacktrace testDebugUnitTest
+        run: ./gradlew --stacktrace testGithubDebugUnitTest
 
       - name: Build the signed APK
         run: >
-          ./gradlew --stacktrace assembleRelease
+          ./gradlew --stacktrace assembleGithubRelease
           -PversionCode=${{ steps.version.outputs.code }}
           -PversionName=AA-${{ steps.version.outputs.version }}
 
@@ -109,7 +114,7 @@ jobs:
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          apk=app/build/outputs/apk/release/app-release.apk
+          apk=app/build/outputs/apk/github/release/app-github-release.apk
           if [ ! -f "$apk" ]; then
             echo "::error::APK signé introuvable : $apk"
             ls -R app/build/outputs/apk || true
@@ -117,7 +122,7 @@ jobs:
           fi
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
           "$apksigner" verify --print-certs "$apk" | tee certs.txt
-          actual=$(grep -m1 'certificate SHA-256 digest' certs.txt | awk '{print $NF}')
+          actual=$(grep 'certificate SHA-256 digest' certs.txt | awk '{print $NF}' | sort -u)
           if [ "$actual" != "$EXPECTED_CERT_SHA256" ]; then
             echo "::error::L'APK est signé avec une autre clé ($actual) que la clé attendue ($EXPECTED_CERT_SHA256). Android refuserait la mise à jour."
             exit 1

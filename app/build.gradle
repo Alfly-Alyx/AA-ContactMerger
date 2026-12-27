@@ -34,6 +34,19 @@ android {
         versionName((project.findProperty('versionName') ?: 'AA-1.0') as String)
     }
 
+    // Two editions of the same application: "github" updates itself from the GitHub
+    // releases, "play" is updated by Google Play and has no network access.
+    flavorDimensions = ['store']
+    productFlavors {
+        github {
+            dimension 'store'
+            isDefault = true
+        }
+        play {
+            dimension 'store'
+        }
+    }
+
     packagingOptions {
         resources {
             excludes += ['META-INF/LICENSE.txt', 'META-INF/NOTICE.txt', 'META-INF/services/org.apache.lucene.codecs.Codec', 'META-INF/services/org.apache.lucene.codecs.PostingsFormat', 'META-INF/services/org.apache.lucene.codecs.DocValuesFormat']

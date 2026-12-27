@@ -171,6 +171,7 @@ public class MergeActivity extends Activity implements View.OnClickListener {
         boolean hasAnalysis = hasCompletedAnalysis();
         menu.findItem(R.id.analyze_now).setVisible(hasAnalysis);
         menu.findItem(R.id.action_log).setVisible(hasAnalysis);
+        menu.findItem(R.id.check_update).setVisible(UpdateManager.AVAILABLE);
         return true;
     }
 

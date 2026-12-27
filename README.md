@@ -46,6 +46,27 @@ This is the **stable AA-1.0 release**, validated for Android 6 through Android 1
 
 Compatibility with Android 17 has not yet been validated.
 
+## Two editions
+
+Both editions share the same code and the same application ID (`aa.contactmerger`). They differ only in how they are updated:
+
+| | `github` | `play` |
+| --- | --- | --- |
+| Distribution | APK in the GitHub releases | Google Play |
+| Updates | By the application itself, see [Updates](#updates) | By Google Play |
+| Network access | Update check only | None (no `INTERNET` permission) |
+| Android backup of the application data | Default | Disabled |
+
+### Switching between editions
+
+Both editions are signed with the same key, which no other application uses. Each one therefore installs over the other **without uninstalling**: settings, analysis and merge history are kept.
+
+- From GitHub to Google Play: tap **Update** in Google Play.
+- From Google Play to GitHub: install the APK of a release **newer** than the installed version. Android refuses to go back to an older one.
+- Version 1.1 and earlier were signed with other keys: uninstall them before installing a later version of either edition.
+
+See the [privacy policy](PRIVACY.md).
+
 ## Build from source
 
 The project uses Gradle and requires:
@@ -57,15 +78,15 @@ The project uses Gradle and requires:
 Create a local `local.properties` file that points to your Android SDK, then run:
 
 ```bash
-./gradlew assembleDebug
+./gradlew assembleGithubDebug
 ```
 
-The generated APK is available under `app/build/outputs/apk/debug/`.
+The generated APK is available under `app/build/outputs/apk/github/debug/`.
 
-Run the unit tests (JUnit and Robolectric, under `app/src/test/java/`) with:
+Run the unit tests (JUnit and Robolectric, under `app/src/test*/java/`) with:
 
 ```bash
-./gradlew testDebugUnitTest
+./gradlew testGithubDebugUnitTest testPlayDebugUnitTest
 ```
 
 Every push to `main` and every pull request is built and tested by GitHub Actions (`.github/workflows/android.yml`).
@@ -74,7 +95,7 @@ Every push to `main` and every pull request is built and tested by GitHub Action
 
 ## Updates
 
-The application checks the latest [GitHub release](https://github.com/Alfly-Alyx/AA-ContactMerger/releases/latest) each time it is opened, at most once an hour, and on demand from the menu (**Check for updates**). When a newer version is available, it shows the release notes and, if you accept, downloads the APK and asks Android to install it.
+This section applies to the GitHub edition. The application checks the latest [GitHub release](https://github.com/Alfly-Alyx/AA-ContactMerger/releases/latest) each time it is opened, at most once an hour, and on demand from the menu (**Check for updates**). When a newer version is available, it shows the release notes and, if you accept, downloads the APK and asks Android to install it.
 
 - This is the only network access of the application: contacts never leave the device.
 - Android only installs the update if it is signed with the same key as the installed version.
@@ -82,16 +103,22 @@ The application checks the latest [GitHub release](https://github.com/Alfly-Alyx
 
 ### Publishing a release
 
-The `Release` workflow (`.github/workflows/release.yml`) runs the tests, builds and signs the APK, checks that its certificate is the one of version 1.0, then publishes it as a GitHub release. Start it either by pushing a tag (`git tag v1.1` then `git push origin v1.1`), or from **Actions > Release > Run workflow** with the version number (`1.1`). The version name becomes `AA-1.1` and the version code is computed from the number.
+The `Release` workflow (`.github/workflows/release.yml`) runs the tests, builds and signs the APK, checks its certificates, then publishes it as a GitHub release. Start it either by pushing a tag (`git tag v1.1` then `git push origin v1.1`), or from **Actions > Release > Run workflow** with the version number (`1.1`). The version name becomes `AA-1.1` and the version code is computed from the number.
 
-The workflow needs four repository secrets (**Settings > Secrets and variables > Actions**):
+The workflow needs four repository secrets (**Settings > Secrets and variables > Actions**), shared with the Google Play bundle:
 
 | Secret | Value |
 | --- | --- |
-| `ANDROID_KEYSTORE_BASE64` | The keystore file encoded in Base64 |
-| `ANDROID_KEYSTORE_PASSWORD` | The keystore password |
-| `ANDROID_KEY_ALIAS` | The key alias |
-| `ANDROID_KEY_PASSWORD` | The key password |
+| `PLAY_UPLOAD_KEYSTORE_BASE64` | The keystore file encoded in Base64 |
+| `PLAY_UPLOAD_KEYSTORE_PASSWORD` | The keystore password |
+| `PLAY_UPLOAD_KEY_ALIAS` | The key alias |
+| `PLAY_UPLOAD_KEY_PASSWORD` | The key password |
+
+### Building the Google Play bundle
+
+The `Google Play bundle` workflow (`.github/workflows/play.yml`) runs the tests and builds the signed App Bundle (`.aab`). Start it from **Actions > Google Play bundle > Run workflow** with the version number. It publishes nothing: download the bundle from the run page, then upload it to Play Console. Store texts and declarations are in [`store/google-play/`](store/google-play/).
+
+The bundle is signed with the key shared by both editions. Google Play must sign the application with that same key, **not** with a key generated by Google, otherwise switching editions would erase the data: see the steps in [`declarations.md`](store/google-play/declarations.md). The workflow uses the same four secrets as the `Release` workflow.
 
 ## Credits and licence
 
