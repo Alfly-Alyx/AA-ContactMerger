@@ -4,7 +4,6 @@ import android.content.Context;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
-import android.graphics.Color;
 import android.graphics.Paint;
 import android.media.Image;
 import android.net.Uri;
@@ -39,8 +38,8 @@ public class LogListAdapter extends CursorAdapter implements View.OnClickListene
 
     protected final Context context;
     protected final LayoutInflater layoutInflater;
-    protected final static int mergeBGa = Color.rgb(255, 255, 246);
-    protected final static int mergeBGb = Color.rgb(248, 248, 255);
+    protected final int mergeBGa;
+    protected final int mergeBGb;
     protected final ContactDataMapper mapper;
     protected final LRU<Long, Object> cache;
 
@@ -48,6 +47,8 @@ public class LogListAdapter extends CursorAdapter implements View.OnClickListene
         super(context, Database.query(context), true);
         layoutInflater = LayoutInflater.from(context);
         this.context = context;
+        mergeBGa = context.getColor(R.color.row_background_a);
+        mergeBGb = context.getColor(R.color.row_background_b);
         this.mapper = new ContactDataMapper(this.context);
         this.cache = new LRU(200);
     }

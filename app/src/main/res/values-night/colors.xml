@@ -14,4 +14,9 @@
     <color name="accent">#7BB8F1</color>
     <color name="image_placeholder">#59697D</color>
     <color name="list_separator">#3D4E63</color>
+    <color name="row_background_a">#252D35</color>
+    <color name="row_background_b">#1F2A3D</color>
+    <color name="action_accept">#3DDC5A</color>
+    <color name="action_add">#7BB8F1</color>
+    <color name="action_remove">#FF7A6B</color>
 </resources>
