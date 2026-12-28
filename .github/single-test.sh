@@ -7,11 +7,12 @@ R=content://com.android.contacts/raw_contacts T=content://com.android.contacts/d
 n=0
 for x in "Jean Dupont:0612345678" "Jean Dupont:0612345678" "Zoe Martin:0799999999"; do
   n=$((n+1))
-  adb shell content insert --uri $R --bind account_type:s:t$n --bind account_name:s:n$n
+  adb shell content insert --uri $R --bind account_type:s:t$n --bind account_name:s:n$n --bind aggregation_mode:i:3
   id=$(adb shell content query --uri $R --projection _id --sort "'_id DESC'" | head -1 | sed 's/.*_id=\([0-9]*\).*/\1/' | tr -d '\r')
   adb shell "content insert --uri $T --bind raw_contact_id:i:$id --bind mimetype:s:vnd.android.cursor.item/name --bind data1:s:'${x%%:*}'"
   adb shell "content insert --uri $T --bind raw_contact_id:i:$id --bind mimetype:s:vnd.android.cursor.item/phone_v2 --bind data1:s:'${x##*:}'"
 done
+adb shell content query --uri content://com.android.contacts/contacts --projection _id:display_name
 echo "== 1.3 store edition next to 1.2"
 adb install store.apk
 for q in $O $P; do adb shell pm path $q; done
