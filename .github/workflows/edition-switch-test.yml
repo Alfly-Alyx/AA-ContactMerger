@@ -10,8 +10,8 @@ jobs:
     strategy:
       matrix:
         include:
-          - { os: ubuntu-latest, dir: a }
-          - { os: ubuntu-22.04, dir: other/place }
+          - { os: ubuntu-22.04, id: ubuntu-latest, dir: a }
+          - { os: ubuntu-22.04, id: ubuntu-22.04, dir: other/place }
     steps:
       - uses: actions/checkout@v4
         with: { path: "${{ matrix.dir }}" }
@@ -21,9 +21,9 @@ jobs:
           cd ${{ matrix.dir }}
           mkdir -p $RUNNER_TEMP/o
           ./gradlew assembleRelease
-          for e in store github; do cp app/build/outputs/apk/$e/release/app-$e-release-unsigned.apk $RUNNER_TEMP/o/$e-${{ matrix.os }}.apk; done
+          for e in store github; do cp app/build/outputs/apk/$e/release/app-$e-release-unsigned.apk $RUNNER_TEMP/o/$e-${{ matrix.id }}.apk; done
           sha256sum $RUNNER_TEMP/o/*
-          if [ ${{ matrix.os }} = ubuntu-latest ]; then
+          if [ ${{ matrix.id }} = ubuntu-latest ]; then
             # older GitHub edition that looks for its update on the test machine
             U=app/src/github/java/aa/contactmerger/update
             sed -i 's#"https://api.github.com/repos/" + REPOSITORY + "/releases/latest"#"http://10.0.2.2:8000/latest"#' $U/UpdateManager.java
@@ -32,13 +32,13 @@ jobs:
             sed -i 's/versionCode 1003000/versionCode 1002090/; s/"AA-1.3"/"AA-1.2.9"/' app/build.gradle
             git diff --stat
             ./gradlew assembleGithubRelease
-            cp app/build/outputs/apk/github/release/app-github-release-unsigned.apk $RUNNER_TEMP/o/previous-${{ matrix.os }}.apk
+            cp app/build/outputs/apk/github/release/app-github-release-unsigned.apk $RUNNER_TEMP/o/previous-${{ matrix.id }}.apk
           fi
       - uses: actions/upload-artifact@v4
-        with: { name: "u-${{ matrix.os }}", path: "${{ runner.temp }}/o" }
+        with: { name: "u-${{ matrix.id }}", path: "${{ runner.temp }}/o" }
   compare:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/download-artifact@v4
         with: { path: u, merge-multiple: true }
@@ -47,7 +47,7 @@ jobs:
           for e in store github; do cmp $e-ubuntu-latest.apk $e-ubuntu-22.04.apk && echo "$e IDENTIQUE"; done
   device:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 25
     strategy:
       fail-fast: false
