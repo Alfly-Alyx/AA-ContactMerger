@@ -26,13 +26,20 @@ public class ReleaseInfoTest {
     @Test
     public void picksTheApkAsset() throws Exception {
         ReleaseInfo info = ReleaseInfo.fromGitHubJson(release("v1.1", false,
-                asset("checksums.txt", 10) + "," + asset("AA-ContactMerger-1.1.apk", 4200000)));
+                asset("AA-ContactMerger-1.1-store.apk", 4100000) + ","
+                        + asset("AA-ContactMerger-1.1-github.apk", 4200000)));
         assertNotNull(info);
         assertEquals("v1.1", info.tag);
         assertEquals(Version.parse("1.1"), info.version);
         assertEquals("Notes", info.notes);
         assertEquals(4200000, info.apkSize);
-        assertEquals("https://github.com/o/r/releases/download/t/AA-ContactMerger-1.1.apk", info.apkUrl);
+        assertEquals("https://github.com/o/r/releases/download/t/AA-ContactMerger-1.1-github.apk", info.apkUrl);
+    }
+
+    @Test
+    public void ignoresTheStoreEdition() throws Exception {
+        assertNull(ReleaseInfo.fromGitHubJson(release("v1.1", false,
+                asset("AA-ContactMerger-1.1-store.apk", 10))));
     }
 
     @Test
@@ -42,11 +49,11 @@ public class ReleaseInfoTest {
 
     @Test
     public void ignoresPrereleases() throws Exception {
-        assertNull(ReleaseInfo.fromGitHubJson(release("v1.1", true, asset("app.apk", 10))));
+        assertNull(ReleaseInfo.fromGitHubJson(release("v1.1", true, asset("app-github.apk", 10))));
     }
 
     @Test
     public void ignoresTagsWithoutVersion() throws Exception {
-        assertNull(ReleaseInfo.fromGitHubJson(release("latest", false, asset("app.apk", 10))));
+        assertNull(ReleaseInfo.fromGitHubJson(release("latest", false, asset("app-github.apk", 10))));
     }
 }

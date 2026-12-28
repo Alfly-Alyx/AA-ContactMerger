@@ -41,10 +41,10 @@ import java.util.concurrent.atomic.AtomicBoolean;
  */
 public final class UpdateManager {
 
-    /** Whether the application looks for updates itself (see the Google Play edition). */
+    /** Whether the application looks for updates itself (see the store edition). */
     public static final boolean AVAILABLE = true;
 
-    public static final String REPOSITORY = "Alfly-Alyx/AA-ContactMerger";
+    public static final String REPOSITORY = "Alfly-Alyx/ContactMerger";
     private static final String LATEST_RELEASE_URL =
             "https://api.github.com/repos/" + REPOSITORY + "/releases/latest";
 

@@ -1,0 +1,21 @@
+ContactMerger analyzes your address book, finds contacts that look like duplicates and shows them to you before merging. Nothing is merged without your approval.
+
+HOW IT WORKS
+1. Allow access to your contacts.
+2. Start the analysis: it runs on the phone.
+3. Review each suggested group of duplicates.
+4. Merge the contacts, or keep them separate.
+5. Check the history and undo a merge if needed.
+
+PRIVACY
+• The application has no Internet access: your contacts are not sent anywhere.
+• No account, no ads, no analytics.
+
+OTHER FEATURES
+• Works on Android 6 and later.
+• Light or dark theme, following the system.
+• In English and French.
+
+OPEN SOURCE
+ContactMerger is released under the Apache License 2.0. It continues and modernizes the original project by René Treffer.
+Source code: https://github.com/Alfly-Alyx/ContactMerger

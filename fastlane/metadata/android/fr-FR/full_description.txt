@@ -1,0 +1,21 @@
+ContactMerger analyse votre carnet d'adresses, repère les contacts qui semblent en double et vous les présente avant toute fusion. Rien n'est fusionné sans votre accord.
+
+COMMENT ÇA MARCHE
+1. Autorisez l'accès aux contacts.
+2. Lancez l'analyse : elle se déroule sur le téléphone.
+3. Vérifiez chaque groupe de doublons proposé.
+4. Fusionnez les contacts, ou gardez-les séparés.
+5. Consultez l'historique et annulez une fusion si besoin.
+
+CONFIDENTIALITÉ
+• L'application n'a pas accès à Internet : vos contacts ne sont envoyés nulle part.
+• Pas de compte, pas de publicité, pas de statistiques.
+
+AUTRES CARACTÉRISTIQUES
+• Compatible à partir d'Android 6.
+• Thème clair ou sombre selon le système.
+• En français et en anglais.
+
+LOGICIEL LIBRE
+ContactMerger est publié sous licence Apache 2.0. Il reprend et modernise le projet d'origine de René Treffer.
+Code source : https://github.com/Alfly-Alyx/ContactMerger

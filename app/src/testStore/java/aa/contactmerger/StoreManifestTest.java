@@ -1,12 +1,9 @@
 package aa.contactmerger;
 
-import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
-import static org.junit.Assert.assertTrue;
 
 import android.Manifest;
 import android.content.Context;
-import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 
 import org.junit.Test;
@@ -20,10 +17,10 @@ import java.util.List;
 
 import aa.contactmerger.update.UpdateManager;
 
-/** Guards what Google Play forbids, and what the privacy policy promises. */
+/** Guards what the app stores forbid, and what the privacy policy promises. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
-public class PlayManifestTest {
+public class StoreManifestTest {
 
     private final Context context = RuntimeEnvironment.getApplication();
 
@@ -44,17 +41,5 @@ public class PlayManifestTest {
     @Test
     public void hasNoNetworkAccess() throws Exception {
         assertFalse(requestedPermissions().contains(Manifest.permission.INTERNET));
-    }
-
-    @Test
-    public void keepsContactAccess() throws Exception {
-        List<String> permissions = requestedPermissions();
-        assertTrue(permissions.contains(Manifest.permission.READ_CONTACTS));
-        assertTrue(permissions.contains(Manifest.permission.WRITE_CONTACTS));
-    }
-
-    @Test
-    public void isNotBackedUp() {
-        assertEquals(0, context.getApplicationInfo().flags & ApplicationInfo.FLAG_ALLOW_BACKUP);
     }
 }

@@ -3,8 +3,8 @@ package aa.contactmerger.update;
 import android.app.Activity;
 
 /**
- * Google Play edition: Google Play installs the updates, and its policy forbids an
- * application from updating itself any other way. This class therefore does nothing.
+ * Store edition: the store installs the updates, and Google Play forbids an application
+ * from updating itself any other way. This class therefore does nothing.
  */
 public final class UpdateManager {
 

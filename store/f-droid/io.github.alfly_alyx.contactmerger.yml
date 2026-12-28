@@ -1,0 +1,30 @@
+# Brouillon pour https://gitlab.com/fdroid/fdroiddata (metadata/io.github.alfly_alyx.contactmerger.yml).
+# À proposer après la publication de la version 1.3.
+Categories:
+  - Phone & SMS
+License: Apache-2.0
+AuthorName: Alfly-Alyx
+SourceCode: https://github.com/Alfly-Alyx/ContactMerger
+IssueTracker: https://github.com/Alfly-Alyx/ContactMerger/issues
+Changelog: https://github.com/Alfly-Alyx/ContactMerger/releases
+
+AutoName: ContactMerger
+
+RepoType: git
+Repo: https://github.com/Alfly-Alyx/ContactMerger.git
+Binaries: https://github.com/Alfly-Alyx/ContactMerger/releases/download/v1.3/AA-ContactMerger-1.3-store.apk
+
+Builds:
+  - versionName: AA-1.3
+    versionCode: 1003000
+    commit: v1.3
+    subdir: app
+    gradle:
+      - store
+
+AllowedAPKSigningKeys: bb00a7d08ec2e97fa2e02bf04a44c67ac75f58e3d58df6461a5582fc88a1f374
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: AA-1.3
+CurrentVersionCode: 1003000

@@ -1,0 +1,2 @@
+• Nouvel identifiant : cette version s'installe à côté de la 1.2, sans reprendre ses réglages ni son historique. Désinstallez ensuite l'ancienne.
+• Une édition commune à Google Play, F-Droid et Orion Store, sans aucun accès à Internet : les mises à jour passent par votre magasin.

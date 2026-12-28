@@ -1,0 +1,2 @@
+• New identifier: this version installs next to 1.2, without its settings and history. Then uninstall the old one.
+• One edition for Google Play, F-Droid and Orion Store, without any Internet access: updates come from your store.

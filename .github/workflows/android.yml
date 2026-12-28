@@ -25,13 +25,13 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Unit tests
-        run: ./gradlew --stacktrace testGithubDebugUnitTest testPlayDebugUnitTest
+        run: ./gradlew --stacktrace testStoreDebugUnitTest testGithubDebugUnitTest
 
       - name: Build debug APKs
         run: ./gradlew --stacktrace assembleDebug
 
-      - name: Build the Google Play bundle (unsigned)
-        run: ./gradlew --stacktrace bundlePlayRelease
+      - name: Build the release APKs and the Google Play bundle (unsigned)
+        run: ./gradlew --stacktrace assembleRelease bundleStoreRelease
 
       - name: Upload test reports
         if: failure()
