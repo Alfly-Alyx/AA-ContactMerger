@@ -18,4 +18,4 @@ AUTRES CARACTÉRISTIQUES
 
 LOGICIEL LIBRE
 ContactMerger est publié sous licence Apache 2.0. Il reprend et modernise le projet d'origine de René Treffer.
-Code source : https://github.com/Alfly-Alyx/AA-ContactMerger
+Code source : https://github.com/Alfly-Alyx/ContactMerger

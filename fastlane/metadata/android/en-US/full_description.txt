@@ -18,4 +18,4 @@ OTHER FEATURES
 
 OPEN SOURCE
 ContactMerger is released under the Apache License 2.0. It continues and modernizes the original project by René Treffer.
-Source code: https://github.com/Alfly-Alyx/AA-ContactMerger
+Source code: https://github.com/Alfly-Alyx/ContactMerger

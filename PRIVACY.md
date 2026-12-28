@@ -19,7 +19,7 @@ Votre carnet d'adresses peut par ailleurs être synchronisé par Android avec vo
 
 **Autorisations.** Contacts (lecture et modification) : détecter et fusionner les doublons. Notifications : afficher l'avancement de l'analyse. Service au premier plan : terminer une analyse que vous avez lancée si vous quittez l'écran. Vous pouvez retirer les autorisations de contacts et de notifications dans les réglages d'Android ; sans accès aux contacts, l'analyse est impossible.
 
-**Contact.** Pour toute question : [ouvrir un ticket sur GitHub](https://github.com/Alfly-Alyx/AA-ContactMerger/issues). Les tickets sont publics : n'y mettez pas de données personnelles.
+**Contact.** Pour toute question : [ouvrir un ticket sur GitHub](https://github.com/Alfly-Alyx/ContactMerger/issues). Les tickets sont publics : n'y mettez pas de données personnelles.
 
 ## English
 
@@ -37,4 +37,4 @@ Separately, Android may sync your address book with your accounts (Google or oth
 
 **Permissions.** Contacts (read and modify): find and merge duplicates. Notifications: show the progress of the analysis. Foreground service: finish an analysis you started if you leave the screen. You can revoke the contacts and notifications permissions in the Android settings; without access to contacts, the analysis cannot run.
 
-**Contact.** For any question: [open an issue on GitHub](https://github.com/Alfly-Alyx/AA-ContactMerger/issues). Issues are public: do not include personal data.
+**Contact.** For any question: [open an issue on GitHub](https://github.com/Alfly-Alyx/ContactMerger/issues). Issues are public: do not include personal data.

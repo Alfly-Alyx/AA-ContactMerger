@@ -6,7 +6,7 @@ Règles Google Play consultées le 27/12/2026. Les relire si l'application chang
 
 | Rubrique | Réponse |
 | --- | --- |
-| Règles de confidentialité | https://github.com/Alfly-Alyx/AA-ContactMerger/blob/main/PRIVACY.md |
+| Règles de confidentialité | https://github.com/Alfly-Alyx/ContactMerger/blob/main/PRIVACY.md |
 | Annonces | Non |
 | Accès aux applications | Toutes les fonctionnalités sont accessibles sans identifiants |
 | Sécurité des données | Aucune donnée collectée, aucune donnée partagée : les contacts sont traités uniquement sur l'appareil et l'application n'a pas l'autorisation `INTERNET` |

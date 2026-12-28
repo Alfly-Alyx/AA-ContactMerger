@@ -50,7 +50,7 @@ Compatibility with Android 17 has not yet been validated.
 
 The same version, signed with the same key, is meant for GitHub, Orion Store, F-Droid and Google Play. The key is used by no other application. Each copy installs over the other **without uninstalling**, so settings, analysis and merge history are kept, as long as the version is not older than the installed one.
 
-- The application does not update itself: Google Play forbids it. Updates come from the store, or from the [GitHub releases](https://github.com/Alfly-Alyx/AA-ContactMerger/releases).
+- The application does not update itself: Google Play forbids it. Updates come from the store, or from the [GitHub releases](https://github.com/Alfly-Alyx/ContactMerger/releases).
 - Version 1.1 and earlier were signed with other keys: uninstall them before installing a later version.
 
 See the [privacy policy](PRIVACY.md).
@@ -104,6 +104,6 @@ The workflow needs four repository secrets (**Settings > Secrets and variables >
 ## Credits and licence
 
 - Original project and original creator: [René Treffer](https://github.com/rtreffer/ContactMerger)
-- Current modernised edition: [Alfly-Alyx](https://github.com/Alfly-Alyx/AA-ContactMerger)
+- Current modernised edition: [Alfly-Alyx](https://github.com/Alfly-Alyx/ContactMerger)
 
 ContactMerger is available under the [Apache License, Version 2.0](LICENSE.txt).

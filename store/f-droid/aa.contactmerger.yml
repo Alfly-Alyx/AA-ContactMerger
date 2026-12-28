@@ -4,15 +4,15 @@ Categories:
   - Phone & SMS
 License: Apache-2.0
 AuthorName: Alfly-Alyx
-SourceCode: https://github.com/Alfly-Alyx/AA-ContactMerger
-IssueTracker: https://github.com/Alfly-Alyx/AA-ContactMerger/issues
-Changelog: https://github.com/Alfly-Alyx/AA-ContactMerger/releases
+SourceCode: https://github.com/Alfly-Alyx/ContactMerger
+IssueTracker: https://github.com/Alfly-Alyx/ContactMerger/issues
+Changelog: https://github.com/Alfly-Alyx/ContactMerger/releases
 
 AutoName: ContactMerger
 
 RepoType: git
-Repo: https://github.com/Alfly-Alyx/AA-ContactMerger.git
-Binaries: https://github.com/Alfly-Alyx/AA-ContactMerger/releases/download/v1.3/AA-ContactMerger-1.3.apk
+Repo: https://github.com/Alfly-Alyx/ContactMerger.git
+Binaries: https://github.com/Alfly-Alyx/ContactMerger/releases/download/v1.3/AA-ContactMerger-1.3.apk
 
 Builds:
   - versionName: AA-1.3
