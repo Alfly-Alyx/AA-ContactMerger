@@ -38,7 +38,7 @@ AA-1.0 is the first stable release of the modernised edition. It brings a cleare
 4. Choose the contacts to merge, or keep them separate.
 5. Consult the merge history if you need to review previous actions.
 
-The application analyses contacts on the device. It does not require an online account or a cloud service to do its job. Its only network access is the update check described below.
+The application analyses contacts on the device. It does not require an online account or a cloud service to do its job. It has no network access at all: it does not request the `INTERNET` permission.
 
 ## Project status
 
@@ -46,24 +46,12 @@ This is the **stable AA-1.0 release**, validated for Android 6 through Android 1
 
 Compatibility with Android 17 has not yet been validated.
 
-## Two editions
+## One version for every store
 
-Both editions share the same code and the same application ID (`aa.contactmerger`). They differ only in how they are updated:
+The same version, signed with the same key, is meant for GitHub, Orion Store, F-Droid and Google Play. The key is used by no other application. Each copy installs over the other **without uninstalling**, so settings, analysis and merge history are kept, as long as the version is not older than the installed one.
 
-| | `github` | `play` |
-| --- | --- | --- |
-| Distribution | APK in the GitHub releases | Google Play |
-| Updates | By the application itself, see [Updates](#updates) | By Google Play |
-| Network access | Update check only | None (no `INTERNET` permission) |
-| Android backup of the application data | Default | Disabled |
-
-### Switching between editions
-
-Both editions are signed with the same key, which no other application uses. Each one therefore installs over the other **without uninstalling**: settings, analysis and merge history are kept.
-
-- From GitHub to Google Play: tap **Update** in Google Play.
-- From Google Play to GitHub: install the APK of a release **newer** than the installed version. Android refuses to go back to an older one.
-- Version 1.1 and earlier were signed with other keys: uninstall them before installing a later version of either edition.
+- The application does not update itself: Google Play forbids it. Updates come from the store, or from the [GitHub releases](https://github.com/Alfly-Alyx/AA-ContactMerger/releases).
+- Version 1.1 and earlier were signed with other keys: uninstall them before installing a later version.
 
 See the [privacy policy](PRIVACY.md).
 
@@ -78,34 +66,33 @@ The project uses Gradle and requires:
 Create a local `local.properties` file that points to your Android SDK, then run:
 
 ```bash
-./gradlew assembleGithubDebug
+./gradlew assembleDebug
 ```
 
-The generated APK is available under `app/build/outputs/apk/github/debug/`.
+The generated APK is available under `app/build/outputs/apk/debug/`.
 
-Run the unit tests (JUnit and Robolectric, under `app/src/test*/java/`) with:
+Run the unit tests (JUnit and Robolectric, under `app/src/test/java/`) with:
 
 ```bash
-./gradlew testGithubDebugUnitTest testPlayDebugUnitTest
+./gradlew testDebugUnitTest
 ```
 
 Every push to `main` and every pull request is built and tested by GitHub Actions (`.github/workflows/android.yml`).
 
 > `local.properties`, SDK folders, Gradle caches, backups, and generated APKs are intentionally excluded from Git.
 
-## Updates
+## Publishing a release
 
-This section applies to the GitHub edition. The application checks the latest [GitHub release](https://github.com/Alfly-Alyx/AA-ContactMerger/releases/latest) each time it is opened, at most once an hour, and on demand from the menu (**Check for updates**). When a newer version is available, it shows the release notes and, if you accept, downloads the APK and asks Android to install it.
+1. Set `versionCode` and `versionName` in `app/build.gradle`, add the changelog in `fastlane/metadata/android/*/changelogs/<versionCode>.txt`, and merge into `main`.
+2. Push the matching tag (`git tag v1.3` then `git push origin v1.3`), or use **Actions > Release > Run workflow**.
 
-- This is the only network access of the application: contacts never leave the device.
-- Android only installs the update if it is signed with the same key as the installed version.
-- The first time, Android asks you to allow ContactMerger to install unknown apps, then to confirm the installation. On Android 12 and later, the next updates may be installed without that confirmation.
+The `Release` workflow (`.github/workflows/release.yml`) runs the tests, builds the APK and the App Bundle, checks their certificate, and publishes the APK as a GitHub release. The App Bundle is kept on the run page, to upload to Play Console.
 
-### Publishing a release
+- **GitHub and Orion Store** use the APK of the release.
+- **F-Droid** rebuilds the application from the tag and, if the result is identical, distributes the APK of the release with its original signature. Draft metadata: [`store/f-droid/`](store/f-droid/).
+- **Google Play** must sign with the ContactMerger key, **not** with a key generated by Google, otherwise switching stores would erase the data: see [`declarations.md`](store/google-play/declarations.md).
 
-The `Release` workflow (`.github/workflows/release.yml`) runs the tests, builds and signs the APK, checks its certificates, then publishes it as a GitHub release. Start it either by pushing a tag (`git tag v1.1` then `git push origin v1.1`), or from **Actions > Release > Run workflow** with the version number (`1.1`). The version name becomes `AA-1.1` and the version code is computed from the number.
-
-The workflow needs four repository secrets (**Settings > Secrets and variables > Actions**), shared with the Google Play bundle:
+The workflow needs four repository secrets (**Settings > Secrets and variables > Actions**):
 
 | Secret | Value |
 | --- | --- |
@@ -113,12 +100,6 @@ The workflow needs four repository secrets (**Settings > Secrets and variables >
 | `PLAY_UPLOAD_KEYSTORE_PASSWORD` | The keystore password |
 | `PLAY_UPLOAD_KEY_ALIAS` | The key alias |
 | `PLAY_UPLOAD_KEY_PASSWORD` | The key password |
-
-### Building the Google Play bundle
-
-The `Google Play bundle` workflow (`.github/workflows/play.yml`) runs the tests and builds the signed App Bundle (`.aab`). Start it from **Actions > Google Play bundle > Run workflow** with the version number. It publishes nothing: download the bundle from the run page, then upload it to Play Console. Store texts and declarations are in [`store/google-play/`](store/google-play/).
-
-The bundle is signed with the key shared by both editions. Google Play must sign the application with that same key, **not** with a key generated by Google, otherwise switching editions would erase the data: see the steps in [`declarations.md`](store/google-play/declarations.md). The workflow uses the same four secrets as the `Release` workflow.
 
 ## Credits and licence
 

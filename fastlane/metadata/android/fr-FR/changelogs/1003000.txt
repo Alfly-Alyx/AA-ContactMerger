@@ -1,0 +1,2 @@
+• Une seule version pour GitHub, Google Play, F-Droid et Orion Store.
+• L'application n'a plus aucun accès à Internet : elle ne cherche plus elle-même les mises à jour. Elles passent par votre magasin d'applications, ou par GitHub.

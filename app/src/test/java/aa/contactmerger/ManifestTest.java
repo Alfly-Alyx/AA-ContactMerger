@@ -18,12 +18,10 @@ import org.robolectric.annotation.Config;
 import java.util.Arrays;
 import java.util.List;
 
-import aa.contactmerger.update.UpdateManager;
-
-/** Guards what Google Play forbids, and what the privacy policy promises. */
+/** Guards what the app stores forbid, and what the privacy policy promises. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
-public class PlayManifestTest {
+public class ManifestTest {
 
     private final Context context = RuntimeEnvironment.getApplication();
 
@@ -38,7 +36,6 @@ public class PlayManifestTest {
         List<String> permissions = requestedPermissions();
         assertFalse(permissions.contains(Manifest.permission.REQUEST_INSTALL_PACKAGES));
         assertFalse(permissions.contains("android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"));
-        assertFalse(UpdateManager.AVAILABLE);
     }
 
     @Test

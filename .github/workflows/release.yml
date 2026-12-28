@@ -1,20 +1,17 @@
 name: Release
 
-# Publishes a signed APK of the "github" edition as a GitHub release. The application checks the latest
-# release and offers to install it (see app/src/main/java/.../update/).
+# Builds, from the same commit and with the same key:
+#  - the signed APK, published as a GitHub release (GitHub, Orion Store and F-Droid);
+#  - the signed App Bundle, kept as an artifact of the run, to upload to Play Console.
 #
-# Two ways to start it:
-#  - push a tag such as v1.1 (git tag v1.1 && git push origin v1.1);
-#  - Actions > Release > Run workflow, and type the version (1.1). The tag is created.
+# First set versionCode and versionName in app/build.gradle and commit. Then either:
+#  - push the matching tag (git tag v1.3 && git push origin v1.3);
+#  - or use Actions > Release > Run workflow. The tag is created.
 
 on:
   push:
     tags: [ 'v*' ]
   workflow_dispatch:
-    inputs:
-      version:
-        description: 'Version à publier, par exemple 1.1 (le tag v1.1 sera créé)'
-        required: true
 
 permissions:
   contents: write
@@ -24,8 +21,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # SHA-256 fingerprint of the ContactMerger key (CN=Alfly-Alyx), shared by the GitHub and
-  # Google Play editions and used by no other application. 1.1 was signed with another key.
+  # SHA-256 fingerprint of the ContactMerger key (CN=Alfly-Alyx), the same in every store and
+  # used by no other application. 1.1 was signed with another key.
   # Android refuses an update signed with another key, so the workflow refuses it too.
   EXPECTED_CERT_SHA256: bb00a7d08ec2e97fa2e02bf04a44c67ac75f58e3d58df6461a5582fc88a1f374
 
@@ -38,29 +35,26 @@ jobs:
 
       - name: Read the version
         id: version
-        env:
-          INPUT_VERSION: ${{ github.event.inputs.version }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            version="${INPUT_VERSION#v}"
-          else
-            version="${GITHUB_REF_NAME#v}"
-          fi
-          if ! [[ "$version" =~ ^[0-9]+(\.[0-9]+){0,2}$ ]]; then
-            echo "::error::Version invalide « $version » : utiliser 1.1 ou 1.1.2 (tag v1.1)."
+          name=$(sed -n 's/^ *versionName "AA-\([0-9.]*\)"$/\1/p' app/build.gradle)
+          code=$(sed -n 's/^ *versionCode \([0-9]*\)$/\1/p' app/build.gradle)
+          if ! [[ "$name" =~ ^[0-9]+\.[0-9]{1,3}(\.[0-9]{1,2})?$ ]]; then
+            echo "::error::versionName invalide dans app/build.gradle : « $name »."
             exit 1
           fi
-          IFS=. read -r major minor patch <<< "$version"
-          if (( 10#${minor:-0} > 999 || 10#${patch:-0} > 99 )); then
-            echo "::error::Version trop grande : 999 au maximum pour le 2e nombre, 99 pour le 3e."
+          IFS=. read -r major minor patch <<< "$name"
+          expected=$(( 10#$major * 1000000 + 10#$minor * 1000 + 10#${patch:-0} * 10 ))
+          if [ "$code" != "$expected" ]; then
+            echo "::error::versionCode $code ne correspond pas à la version $name (attendu : $expected)."
             exit 1
           fi
-          # The Google Play bundle of the same version uses this code + 1 (see play.yml).
-          code=$(( 10#$major * 1000000 + 10#${minor:-0} * 1000 + 10#${patch:-0} * 10 ))
-          echo "version=$version" >> "$GITHUB_OUTPUT"
-          echo "tag=v$version" >> "$GITHUB_OUTPUT"
-          echo "code=$code" >> "$GITHUB_OUTPUT"
-          echo "Version $version, versionCode $code"
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && [ "$GITHUB_REF_NAME" != "v$name" ]; then
+            echo "::error::Le tag $GITHUB_REF_NAME ne correspond pas à la version $name de app/build.gradle."
+            exit 1
+          fi
+          echo "version=$name" >> "$GITHUB_OUTPUT"
+          echo "tag=v$name" >> "$GITHUB_OUTPUT"
+          echo "Version $name, versionCode $code"
 
       - name: Check that the release does not exist yet
         env:
@@ -101,20 +95,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Unit tests
-        run: ./gradlew --stacktrace testGithubDebugUnitTest
+        run: ./gradlew --stacktrace testDebugUnitTest
 
-      - name: Build the signed APK
-        run: >
-          ./gradlew --stacktrace assembleGithubRelease
-          -PversionCode=${{ steps.version.outputs.code }}
-          -PversionName=AA-${{ steps.version.outputs.version }}
+      - name: Build the signed APK and bundle
+        run: ./gradlew --stacktrace assembleRelease bundleRelease
 
-      - name: Check the signature
+      - name: Check the signatures
         id: apk
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          apk=app/build/outputs/apk/github/release/app-github-release.apk
+          apk=app/build/outputs/apk/release/app-release.apk
           if [ ! -f "$apk" ]; then
             echo "::error::APK signé introuvable : $apk"
             ls -R app/build/outputs/apk || true
@@ -127,9 +118,23 @@ jobs:
             echo "::error::L'APK est signé avec une autre clé ($actual) que la clé attendue ($EXPECTED_CERT_SHA256). Android refuserait la mise à jour."
             exit 1
           fi
+          aab=app/build/outputs/bundle/release/app-release.aab
+          keytool -printcert -jarfile "$aab" | tee cert.txt
+          if ! tr -d ':' < cert.txt | grep -qi "SHA256 *$EXPECTED_CERT_SHA256"; then
+            echo "::error::Le bundle Google Play n'est pas signé avec la clé attendue."
+            exit 1
+          fi
+          cp "$aab" "ContactMerger-$VERSION.aab"
           out="AA-ContactMerger-$VERSION.apk"
           cp "$apk" "$out"
           echo "file=$out" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the Google Play bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: google-play-bundle
+          path: ContactMerger-*.aab
+          if-no-files-found: error
 
       - name: Publish the release
         env:

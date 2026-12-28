@@ -2,11 +2,31 @@ plugins {
     id 'com.android.application'
 }
 
+configurations {
+    luceneCore {
+        canBeConsumed = false
+        transitive = false
+    }
+}
+
+// Lucene core from Maven Central, without SPIClassIterator: the Android-specific
+// implementation in src/main/java loads the service definitions from the app assets.
+def luceneCoreAndroid = tasks.register('luceneCoreAndroid', Zip) {
+    from({ configurations.luceneCore.collect { zipTree(it) } }) {
+        exclude 'org/apache/lucene/util/SPIClassIterator.class'
+    }
+    archiveFileName = 'lucene-core-4.7.1-android.jar'
+    destinationDirectory = layout.buildDirectory.dir('lucene')
+    preserveFileTimestamps = false
+    reproducibleFileOrder = true
+}
+
 dependencies {
     implementation 'androidx.core:core:1.15.0'
     implementation 'androidx.localbroadcastmanager:localbroadcastmanager:1.0.0'
     implementation 'com.esotericsoftware.kryo:kryo:2.24.0'
-    implementation files('libs/lucene-core-4.7.1-android.jar')
+    luceneCore 'org.apache.lucene:lucene-core:4.7.1'
+    implementation files(luceneCoreAndroid)
     implementation 'org.apache.lucene:lucene-misc:4.7.1'
     implementation 'org.apache.lucene:lucene-queries:4.7.1'
     implementation 'org.apache.lucene:lucene-analyzers-common:4.7.1'
@@ -17,9 +37,10 @@ dependencies {
 }
 
 configurations.configureEach {
-    // The local Lucene core omits SPIClassIterator so the Android-specific
-    // implementation in src/main/java can load service definitions from app assets.
-    exclude group: 'org.apache.lucene', module: 'lucene-core'
+    // Pulled in by the other Lucene modules, and replaced by luceneCoreAndroid.
+    if (name != 'luceneCore') {
+        exclude group: 'org.apache.lucene', module: 'lucene-core'
+    }
 }
 
 android {
@@ -29,22 +50,16 @@ android {
         applicationId "aa.contactmerger"
         minSdk 23
         targetSdk 36
-        // The release workflow passes -PversionCode=... -PversionName=... built from the Git tag.
-        versionCode((project.findProperty('versionCode') ?: '16') as int)
-        versionName((project.findProperty('versionName') ?: 'AA-1.0') as String)
+        // Kept as plain values: F-Droid and the release workflow read them.
+        // versionCode = major * 1000000 + minor * 1000 + patch * 10.
+        versionCode 1003000
+        versionName "AA-1.3"
     }
 
-    // Two editions of the same application: "github" updates itself from the GitHub
-    // releases, "play" is updated by Google Play and has no network access.
-    flavorDimensions = ['store']
-    productFlavors {
-        github {
-            dimension 'store'
-            isDefault = true
-        }
-        play {
-            dimension 'store'
-        }
+    // This encrypted block is only readable by Google; F-Droid refuses it.
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     packagingOptions {

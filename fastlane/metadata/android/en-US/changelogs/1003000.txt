@@ -1,0 +1,2 @@
+• A single version for GitHub, Google Play, F-Droid and Orion Store.
+• The application no longer has any Internet access: it does not look for updates itself anymore. They come from your app store, or from GitHub.
