@@ -51,7 +51,7 @@ Compatibility with Android 17 has not yet been validated.
 The same version, signed with the same key, is meant for GitHub, Orion Store, F-Droid and Google Play. The key is used by no other application. Each copy installs over the other **without uninstalling**, so settings, analysis and merge history are kept, as long as the version is not older than the installed one.
 
 - The application does not update itself: Google Play forbids it. Updates come from the store, or from the [GitHub releases](https://github.com/Alfly-Alyx/ContactMerger/releases).
-- Version 1.1 and earlier were signed with other keys: uninstall them before installing a later version.
+- The application identifier is `io.github.alfly_alyx.contactmerger` since 1.3. Android sees 1.2 and earlier (`aa.contactmerger`) as another application: 1.3 is installed next to it, without its settings and merge history. Uninstall the old one afterwards. Contacts already merged stay merged.
 
 See the [privacy policy](PRIVACY.md).
 

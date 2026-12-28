@@ -1,6 +1,6 @@
 # Politique de confidentialité / Privacy policy
 
-ContactMerger (`aa.contactmerger`), développée par / developed by Alfly-Alyx.
+ContactMerger (`io.github.alfly_alyx.contactmerger`), développée par / developed by Alfly-Alyx.
 Dernière mise à jour / Last updated: 2026-12-28
 
 ## Français

@@ -49,14 +49,14 @@ Pour passer d'un magasin à l'autre sans désinstaller, donc sans perdre les ré
 ## Étapes de publication
 
 1. Créer un compte développeur Google Play et faire vérifier son identité.
-2. Publier d'abord la version 1.2 (ou suivante) sur GitHub : c'est la première signée avec la clé de ContactMerger. La 1.1, signée avec une autre clé, doit être désinstallée avant.
+2. Utiliser la version 1.3 ou une suivante : c'est la première qui porte l'identifiant définitif. Les versions 1.0 à 1.2 sont des applications distinctes pour Android, à désinstaller.
 3. Publier la version avec **Actions > Release**, puis télécharger le fichier `.aab` (artefact `google-play-bundle`) depuis la page de l'exécution.
 4. Créer l'application dans Play Console, fournir la clé de ContactMerger (voir ci-dessus), puis remplir la fiche et les déclarations.
 5. Importer le `.aab` en test interne et contrôler l'empreinte, puis passer en test fermé.
 6. Compte personnel créé après le 13/11/2023 : le test fermé doit réunir au moins 12 testeurs inscrits pendant 14 jours consécutifs avant de demander l'accès à la production.
 7. Demander l'accès à la production, puis publier.
 
-L'identifiant `aa.contactmerger` devient définitif au premier import. Google exige aussi que les noms de paquets soient enregistrés pour la vérification des développeurs Android.
+L'identifiant `io.github.alfly_alyx.contactmerger` devient définitif au premier import. Google exige aussi que les noms de paquets soient enregistrés pour la vérification des développeurs Android.
 
 ## Sources
 

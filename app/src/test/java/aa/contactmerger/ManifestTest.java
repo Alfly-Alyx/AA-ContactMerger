@@ -31,6 +31,12 @@ public class ManifestTest {
                 .requestedPermissions);
     }
 
+    /** Changing it would make a different application for Android and the stores. */
+    @Test
+    public void keepsItsIdentifier() {
+        assertEquals("io.github.alfly_alyx.contactmerger", context.getPackageName());
+    }
+
     @Test
     public void doesNotInstallPackages() throws Exception {
         List<String> permissions = requestedPermissions();
