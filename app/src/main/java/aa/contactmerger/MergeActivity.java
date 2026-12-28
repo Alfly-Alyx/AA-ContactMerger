@@ -27,6 +27,7 @@ import android.widget.TextView;
 import android.widget.ViewSwitcher;
 import androidx.annotation.NonNull;
 import aa.contactmerger.ui.MergeListAdapter;
+import aa.contactmerger.update.UpdateManager;
 
 public class MergeActivity extends Activity implements View.OnClickListener {
 
@@ -83,6 +84,7 @@ public class MergeActivity extends Activity implements View.OnClickListener {
     };
 
     protected MergeListAdapter adapter;
+    private UpdateManager updateManager;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -98,6 +100,8 @@ public class MergeActivity extends Activity implements View.OnClickListener {
             showContactsPermissionRequired();
             requestContactsPermission();
         }
+
+        updateManager = new UpdateManager(this);
     }
 
     public void updateList() {
@@ -167,6 +171,7 @@ public class MergeActivity extends Activity implements View.OnClickListener {
         boolean hasAnalysis = hasCompletedAnalysis();
         menu.findItem(R.id.analyze_now).setVisible(hasAnalysis);
         menu.findItem(R.id.action_log).setVisible(hasAnalysis);
+        menu.findItem(R.id.check_update).setVisible(UpdateManager.AVAILABLE);
         return true;
     }
 
@@ -182,6 +187,10 @@ public class MergeActivity extends Activity implements View.OnClickListener {
             intent.putExtra("forceRunning", true);
             showAnalysisMessage();
             startAnalyzer(intent);
+            return true;
+        }
+        if (id == R.id.check_update) {
+            updateManager.checkManually();
             return true;
         }
         if (id == R.id.action_log) {
@@ -219,6 +228,7 @@ public class MergeActivity extends Activity implements View.OnClickListener {
         LocalBroadcastManager.getInstance(getApplicationContext())
                 .registerReceiver(receiver, new IntentFilter("aa.contactmerger.ANALYSE"));
         receiverRegistered = true;
+        updateManager.checkAutomatically();
         if (hasContactsPermission()) {
             initializeContactList();
         }

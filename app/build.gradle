@@ -48,7 +48,7 @@ android {
     namespace = "aa.contactmerger"
     compileSdk 36
     defaultConfig {
-        // The same in every store, and final once published there. Up to 1.2: aa.contactmerger.
+        // The same everywhere, and final once published there. Up to 1.2: aa.contactmerger.
         applicationId "io.github.alfly_alyx.contactmerger"
         minSdk 23
         targetSdk 36
@@ -56,6 +56,20 @@ android {
         // versionCode = major * 1000000 + minor * 1000 + patch * 10.
         versionCode 1003000
         versionName "AA-1.3"
+    }
+
+    // Two editions of the same application, with the same identifier, version and key, so
+    // that each one installs over the other: "store" follows the rules of Google Play,
+    // F-Droid and Orion Store, "github" updates itself from the GitHub releases.
+    flavorDimensions = ['edition']
+    productFlavors {
+        store {
+            dimension 'edition'
+            isDefault = true
+        }
+        github {
+            dimension 'edition'
+        }
     }
 
     // This encrypted block is only readable by Google; F-Droid refuses it.

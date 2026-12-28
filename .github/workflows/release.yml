@@ -1,8 +1,9 @@
 name: Release
 
 # Builds, from the same commit and with the same key:
-#  - the signed APK, published as a GitHub release (GitHub, Orion Store and F-Droid);
-#  - the signed App Bundle, kept as an artifact of the run, to upload to Play Console.
+#  - the APK of the store edition (-store.apk, for Orion Store and F-Droid) and the APK of the
+#    GitHub edition (-github.apk, which updates itself), published as a GitHub release;
+#  - the App Bundle of the store edition, kept as an artifact of the run, to upload to Play Console.
 #
 # First set versionCode and versionName in app/build.gradle and commit. Then either:
 #  - push the matching tag (git tag v1.3 && git push origin v1.3);
@@ -21,7 +22,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  # SHA-256 fingerprint of the ContactMerger key (CN=Alfly-Alyx), the same in every store and
+  # SHA-256 fingerprint of the ContactMerger key (CN=Alfly-Alyx), the same for every edition and
   # used by no other application. 1.1 was signed with another key.
   # Android refuses an update signed with another key, so the workflow refuses it too.
   EXPECTED_CERT_SHA256: bb00a7d08ec2e97fa2e02bf04a44c67ac75f58e3d58df6461a5582fc88a1f374
@@ -95,39 +96,45 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
 
       - name: Unit tests
-        run: ./gradlew --stacktrace testDebugUnitTest
+        run: ./gradlew --stacktrace testStoreDebugUnitTest testGithubDebugUnitTest
 
-      - name: Build the signed APK and bundle
-        run: ./gradlew --stacktrace assembleRelease bundleRelease
+      - name: Build the signed APKs and bundle
+        run: ./gradlew --stacktrace assembleRelease bundleStoreRelease
 
       - name: Check the signatures
-        id: apk
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          apk=app/build/outputs/apk/release/app-release.apk
-          if [ ! -f "$apk" ]; then
-            echo "::error::APK signé introuvable : $apk"
-            ls -R app/build/outputs/apk || true
-            exit 1
-          fi
           apksigner=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -n 1)
-          "$apksigner" verify --print-certs "$apk" | tee certs.txt
-          actual=$(grep 'certificate SHA-256 digest' certs.txt | awk '{print $NF}' | sort -u)
-          if [ "$actual" != "$EXPECTED_CERT_SHA256" ]; then
-            echo "::error::L'APK est signé avec une autre clé ($actual) que la clé attendue ($EXPECTED_CERT_SHA256). Android refuserait la mise à jour."
-            exit 1
-          fi
-          aab=app/build/outputs/bundle/release/app-release.aab
+          aapt2=$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | sort -V | tail -n 1)
+          for edition in store github; do
+            apk=app/build/outputs/apk/$edition/release/app-$edition-release.apk
+            if [ ! -f "$apk" ]; then
+              echo "::error::APK signé introuvable : $apk"
+              ls -R app/build/outputs/apk || true
+              exit 1
+            fi
+            "$apksigner" verify --print-certs "$apk" | tee certs.txt
+            actual=$(grep 'certificate SHA-256 digest' certs.txt | awk '{print $NF}' | sort -u)
+            if [ "$actual" != "$EXPECTED_CERT_SHA256" ]; then
+              echo "::error::L'APK $edition est signé avec une autre clé ($actual) que la clé attendue ($EXPECTED_CERT_SHA256). Android refuserait la mise à jour."
+              exit 1
+            fi
+            "$aapt2" dump permissions "$apk" | tee permissions.txt
+            if [ "$edition" = store ] && grep -qE 'permission.INTERNET|INSTALL_PACKAGES|UPDATE_PACKAGES' permissions.txt; then
+              echo "::error::L'édition magasins demande une autorisation réservée à l'édition GitHub."
+              exit 1
+            fi
+            # The updater of the GitHub edition and the stores recognise their file by this suffix.
+            cp "$apk" "AA-ContactMerger-$VERSION-$edition.apk"
+          done
+          aab=app/build/outputs/bundle/storeRelease/app-store-release.aab
           keytool -printcert -jarfile "$aab" | tee cert.txt
           if ! tr -d ':' < cert.txt | grep -qi "SHA256 *$EXPECTED_CERT_SHA256"; then
             echo "::error::Le bundle Google Play n'est pas signé avec la clé attendue."
             exit 1
           fi
           cp "$aab" "ContactMerger-$VERSION.aab"
-          out="AA-ContactMerger-$VERSION.apk"
-          cp "$apk" "$out"
-          echo "file=$out" >> "$GITHUB_OUTPUT"
 
       - name: Keep the Google Play bundle
         uses: actions/upload-artifact@v4
@@ -141,9 +148,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ steps.version.outputs.tag }}
           VERSION: ${{ steps.version.outputs.version }}
-          APK: ${{ steps.apk.outputs.file }}
         run: >
-          gh release create "$TAG" "$APK"
+          gh release create "$TAG"
+          "AA-ContactMerger-$VERSION-store.apk" "AA-ContactMerger-$VERSION-github.apk"
           --repo "$GITHUB_REPOSITORY"
           --target "$GITHUB_SHA"
           --title "AA-ContactMerger $VERSION"

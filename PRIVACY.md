@@ -13,7 +13,12 @@ ContactMerger recherche les contacts en double sur votre téléphone et les fusi
 
 **Stockage local.** Le résultat de l'analyse et l'historique des fusions sont enregistrés dans l'espace privé de l'application, sur le téléphone. Pour les supprimer, effacez les données de l'application dans les réglages d'Android ou désinstallez-la. Vos contacts restent dans le carnet d'adresses du téléphone.
 
-**Aucun accès au réseau.** L'application n'a pas l'autorisation d'accéder à Internet, et ses données sont exclues de la sauvegarde Android dans le cloud. Les versions 1.1 et 1.2 distribuées sur GitHub interrogeaient GitHub pour chercher une mise à jour, sans transmettre aucun contact ; cette fonction a été retirée dans la version 1.3.
+**Accès au réseau, selon l'édition.**
+
+- *Édition magasins (Google Play, F-Droid, Orion Store)* : l'application n'a pas l'autorisation d'accéder à Internet.
+- *Édition GitHub* : l'application interroge GitHub pour savoir si une nouvelle version existe, et la télécharge si vous l'acceptez. GitHub reçoit alors votre adresse IP, comme pour toute visite d'un site, selon sa propre [déclaration de confidentialité](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement). Aucun contact n'est transmis.
+
+Dans les deux éditions, les données de l'application sont exclues de la sauvegarde Android dans le cloud.
 
 Votre carnet d'adresses peut par ailleurs être synchronisé par Android avec vos comptes (Google ou autres). Cette synchronisation est indépendante de ContactMerger.
 
@@ -31,7 +36,12 @@ ContactMerger looks for duplicate contacts on your phone and merges them when yo
 
 **Local storage.** The analysis result and the merge history are stored in the application's private storage, on the phone. To delete them, clear the application data in the Android settings or uninstall the application. Your contacts stay in the phone's address book.
 
-**No network access.** The application does not have permission to access the Internet, and its data is excluded from Android cloud backup. Versions 1.1 and 1.2 distributed on GitHub contacted GitHub to look for an update, without transmitting any contact; this feature was removed in version 1.3.
+**Network access, by edition.**
+
+- *Store edition (Google Play, F-Droid, Orion Store)*: the application does not have permission to access the Internet.
+- *GitHub edition*: the application asks GitHub whether a new version exists, and downloads it if you accept. GitHub then receives your IP address, as with any website visit, under its own [privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement). No contact is transmitted.
+
+In both editions, the application data is excluded from Android cloud backup.
 
 Separately, Android may sync your address book with your accounts (Google or others). That sync is independent of ContactMerger.
 

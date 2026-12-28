@@ -1,7 +1,6 @@
 package aa.contactmerger;
 
 import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.Manifest;
@@ -18,7 +17,7 @@ import org.robolectric.annotation.Config;
 import java.util.Arrays;
 import java.util.List;
 
-/** Guards what the app stores forbid, and what the privacy policy promises. */
+/** Guards what both editions share. */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
 public class ManifestTest {
@@ -35,18 +34,6 @@ public class ManifestTest {
     @Test
     public void keepsItsIdentifier() {
         assertEquals("io.github.alfly_alyx.contactmerger", context.getPackageName());
-    }
-
-    @Test
-    public void doesNotInstallPackages() throws Exception {
-        List<String> permissions = requestedPermissions();
-        assertFalse(permissions.contains(Manifest.permission.REQUEST_INSTALL_PACKAGES));
-        assertFalse(permissions.contains("android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"));
-    }
-
-    @Test
-    public void hasNoNetworkAccess() throws Exception {
-        assertFalse(requestedPermissions().contains(Manifest.permission.INTERNET));
     }
 
     @Test
