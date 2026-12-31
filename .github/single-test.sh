@@ -45,6 +45,9 @@ tap() { # taps the first node whose text matches $1
 }
 mark() { U=$(adb shell stat -c %u $D | tr -d '\r'); adb shell "echo '<map><long name=\"start_scan\" value=\"1234567\" /></map>' > $D/shared_prefs/scan_preferences.xml; chown $U:$U $D/shared_prefs/scan_preferences.xml; restorecon -R $D"; }
 kept() { adb shell cat $D/shared_prefs/scan_preferences.xml | grep -q 1234567; adb shell ls $D/databases/contactsgraph/model.kryo.gz; adb shell dumpsys package $P | grep 'READ_CONTACTS: granted=true'; adb shell dumpsys package $P | grep versionName; }
+PID=$(adb shell dumpsys package $P | grep -m1 -oE 'userId=[0-9]+' | cut -d= -f2)
+adb logcat -d --uid=$PID > app.log; wc -l app.log; grep -c -E 'Hit|Reference' app.log
+if grep -niE 'dupont|martin|12345678|99999999' app.log; then echo "CONTACT DATA IN LOG"; exit 1; fi; echo "LOG CLEAN"
 echo "== store -> github -> store -> github"
 adb shell am force-stop $P; adb shell mkdir -p $D/shared_prefs; mark
 adb install -r github.apk; kept; adb shell dumpsys package $P | grep -m1 permission.INTERNET
@@ -64,7 +67,7 @@ tap 'update'
 done_=
 for i in $(seq 1 30); do
   sleep 2
-  if adb shell dumpsys package $P | tr -d '\r' | grep 'versionName=AA-1.3$' >/dev/null; then done_=1; break; fi
+  if adb shell dumpsys package $P | tr -d '\r' | grep 'versionName=AA-1.3.1$' >/dev/null; then done_=1; break; fi
   [ $i = 5 ] && { tap 'update|install' || true; }
 done
 cat http.log; kill $H
