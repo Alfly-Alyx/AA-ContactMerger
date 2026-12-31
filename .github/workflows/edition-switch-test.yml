@@ -10,7 +10,7 @@ jobs:
     strategy:
       matrix:
         include:
-          - { os: ubuntu-22.04, id: ubuntu-latest, dir: a }
+          - { os: ubuntu-latest, id: ubuntu-latest, dir: a }
           - { os: ubuntu-22.04, id: ubuntu-22.04, dir: other/place }
     steps:
       - uses: actions/checkout@v4
@@ -38,7 +38,7 @@ jobs:
         with: { name: "u-${{ matrix.id }}", path: "${{ runner.temp }}/o" }
   compare:
     needs: build
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
         with: { path: u, merge-multiple: true }
@@ -47,12 +47,12 @@ jobs:
           for e in store github; do cmp $e-ubuntu-latest.apk $e-ubuntu-22.04.apk && echo "$e IDENTIQUE"; done
   device:
     needs: build
-    runs-on: ubuntu-22.04
-    timeout-minutes: 25
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
     strategy:
       fail-fast: false
       matrix:
-        api: [ '28', '37.0' ]
+        api: [ '36', '37.0' ]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
@@ -95,4 +95,5 @@ jobs:
           api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
+          emulator-boot-timeout: 1000
           script: bash .github/single-test.sh
