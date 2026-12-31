@@ -93,7 +93,7 @@ public class Database {
 
         if (changes.length == 0) {
             // we need an action in this case 0.o
-            Log.d("ActionDatabase", "log without actions: " + description);
+            Log.d("ActionDatabase", "log without actions");
             return -1;
         }
 

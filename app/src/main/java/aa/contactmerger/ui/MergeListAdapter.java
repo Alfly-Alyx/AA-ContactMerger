@@ -243,7 +243,6 @@ public class MergeListAdapter extends BaseAdapter implements OnClickListener {
                     try {
                         Bitmap bitmap = BitmapFactory.decodeByteArray(data, 0, data.length);
                         picture.setImageBitmap(bitmap);
-                        Log.e(TAG, "Display user picture for " + contact.getDisplayName());
                         found = true;
                         break;
                     } catch (Exception e) {

@@ -225,6 +225,7 @@ public class AnalyzerThread extends Thread {
 
         int done = 0;
         HashMap<String, Integer> words = new HashMap<String, Integer>();
+        // Privacy: log contact ids only, never names, phone numbers or addresses.
         for (int i = 0; i < reader.maxDoc(); i++) {
             // go through all accounts, again, and check what accounts
             // should be merged
@@ -297,15 +298,14 @@ public class AnalyzerThread extends Thread {
 
                     TopDocs docs = search.search(root, 20);
                     if (docs.scoreDocs.length > 0) {
-                        Log.d(LOGTAG, "Reference " + Arrays.toString(doc.getValues("display_name")));
+                        Log.d(LOGTAG, "Reference: contact " + id);
                     }
                     for (ScoreDoc otherDoc : docs.scoreDocs) {
                         Document other = reader.document(otherDoc.doc);
                         long otherId = Long.parseLong(other.getValues("id")[0]);
                         String log =
                                 "Hit: doc " + otherDoc.doc + " / contact " +
-                                        otherId + " / score " + otherDoc.score +
-                                        " " + Arrays.toString(other.getValues("display_name"));
+                                        otherId + " / score " + otherDoc.score;
                         Log.d(LOGTAG, log);
                         Double d = graph.getEdge(id, otherId);
                         if (d == null) {
@@ -332,8 +332,7 @@ public class AnalyzerThread extends Thread {
                     Document other = reader.document(otherDoc.doc);
                     long otherId = Long.parseLong(other.getValues("id")[0]);
                     if (!phoneMatches.add(otherId)) continue;
-                    Log.d(LOGTAG, "Hit [phone " + key + "]: contact " + otherId +
-                            " " + Arrays.toString(other.getValues("display_name")));
+                    Log.d(LOGTAG, "Hit [phone]: contact " + otherId);
                     Double d = graph.getEdge(id, otherId);
                     if (d == null) {
                         d = 0d;
@@ -368,15 +367,14 @@ public class AnalyzerThread extends Thread {
                     ));
                     TopDocs docs = search.search(root, 10);
                     if (docs.scoreDocs.length > 0) {
-                        Log.d(LOGTAG, "Reference [contact methods] " + Arrays.toString(contacts));
+                        Log.d(LOGTAG, "Reference [contact methods]: contact " + id);
                     }
                     for (ScoreDoc otherDoc : docs.scoreDocs) {
                         Document other = reader.document(otherDoc.doc);
                         long otherId = Long.parseLong(other.getValues("id")[0]);
                         String log =
                                 "Hit: doc " + otherDoc.doc + " / contact " +
-                                        otherId + " / score " + otherDoc.score +
-                                        " " + Arrays.toString(other.getValues("display_name"));
+                                        otherId + " / score " + otherDoc.score;
                         Log.d(LOGTAG, log);
                         Double d = graph.getEdge(id, otherId);
                         if (d == null) {
