@@ -54,8 +54,8 @@ android {
         targetSdk 36
         // Kept as plain values: F-Droid and the release workflow read them.
         // versionCode = major * 1000000 + minor * 1000 + patch * 10.
-        versionCode 1003000
-        versionName "AA-1.3"
+        versionCode 1003010
+        versionName "AA-1.3.1"
     }
 
     // Two editions of the same application, with the same identifier, version and key, so

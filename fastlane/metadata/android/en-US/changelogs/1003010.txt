@@ -1,0 +1,1 @@
+• Privacy: contact names, phone numbers and addresses are no longer written to the Android log.
